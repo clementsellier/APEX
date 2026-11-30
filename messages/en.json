@@ -572,7 +572,6 @@
       "interactions": "Number of interactions planned."
     },
     "legend": "Legend",
-    "targetPoint": "Plan target",
     "aria": "Map of the territory's UGAs",
     "metric": {
       "planShare": "Plan share",
@@ -587,9 +586,8 @@
     "targetsIn": "{count, plural, =0 {No target} one {# target} other {# targets}} in this UGA",
     "goals": "{call} calls · {evtAtt} evt · {aemail} mail",
     "noTargetsHere": "Use the add-target screen to cover this UGA.",
-    "panelTitle": "Plan territory",
+    "panelTitle": "At a glance",
     "panelHint": "Hover a UGA to see its figures, click it to list its targets.",
-    "summary": "{zones} UGAs · {targets} targets, {located} located",
     "view": {
       "label": "View",
       "focus": "My targets",
@@ -598,7 +596,16 @@
     },
     "outsideSector": "Outside territory",
     "franceFailed": "Couldn't load the map of France.",
-    "noData": "No data"
+    "noData": "No data",
+    "targetSize": "Target (size = planned calls)",
+    "opportunities": "Untargeted {value} doctors",
+    "opportunity": "Not targeted · {value} potential",
+    "lastCalls": "{count, plural, one {# call} other {# calls}} last cycle",
+    "coverage": "{value} doctors targeted",
+    "toTarget": "{count, plural, one {# high-potential doctor to target} other {# high-potential doctors to target}}",
+    "addTargets": "Add targets",
+    "allCovered": "All {value} doctors in the territory are targeted.",
+    "showOnMap": "Show on map"
   },
   "MapControls": {
     "zoomIn": "Zoom in",
@@ -646,5 +653,54 @@
     "goals": "{call} calls · {evtAtt} events · {aemail} e-mails",
     "open": "Open",
     "empty": "No plan matches these filters."
+  },
+  "Glance": {
+    "keyPoints": "Key points",
+    "verdict": {
+      "good": "Plan well aligned with the market",
+      "warning": "Plan needs adjusting",
+      "critical": "Unbalanced plan",
+      "neutral": "No market data to assess the plan"
+    },
+    "verdictShort": {
+      "good": "Well aligned",
+      "warning": "Needs adjusting",
+      "critical": "Unbalanced",
+      "neutral": "Not assessed"
+    },
+    "point": {
+      "under": "{brick} is neglected: {gap} points below its market weight.",
+      "over": "{brick} is over-invested: {gap} points above its market weight.",
+      "opportunities": "{count, plural, one {# {value} doctor} other {# {value} doctors}} in the territory {count, plural, one {isn't targeted} other {aren't targeted}}.",
+      "more": "{value}% more interactions than {cycle} actual.",
+      "less": "{value}% fewer interactions than {cycle} actual.",
+      "nothing": "Nothing to flag: activity follows market weight."
+    },
+    "alignment": "Market alignment",
+    "alignmentHint": "Share of activity split like the territory's sales (100% = perfect).",
+    "gap": {
+      "title": "Where to focus",
+      "intro": "Gap between the share of planned activity and each UGA's market weight.",
+      "under": "Neglected",
+      "over": "Over-invested",
+      "noData": "No market data for this territory.",
+      "tooltip": "{brick}: {plan}% of the plan for {market}% of the market"
+    },
+    "coverage": {
+      "title": "Coverage by {label}",
+      "potential": "potential",
+      "intro": "Territory doctors targeted by the plan.",
+      "count": "{targeted} / {total} targeted",
+      "calls": "{value} calls / doctor",
+      "noData": "No qualification on this territory's doctors."
+    },
+    "channels": {
+      "title": "Channel mix",
+      "none": "No interaction planned.",
+      "call": "Calls",
+      "evtAtt": "Events",
+      "aemail": "E-mails"
+    },
+    "details": "See detail by UGA"
   }
 }

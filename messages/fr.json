@@ -572,7 +572,6 @@
       "interactions": "Nombre d'interactions prévues par le plan."
     },
     "legend": "Légende",
-    "targetPoint": "Cible du plan",
     "aria": "Carte des UGA du secteur",
     "metric": {
       "planShare": "Part du plan",
@@ -587,9 +586,8 @@
     "targetsIn": "{count, plural, =0 {Aucune cible} one {# cible} other {# cibles}} dans cette UGA",
     "goals": "{call} vis. · {evtAtt} évt · {aemail} mail",
     "noTargetsHere": "Pensez à l'écran d'ajout de cibles pour couvrir cette UGA.",
-    "panelTitle": "Secteur du plan",
+    "panelTitle": "D'un coup d'œil",
     "panelHint": "Survolez une UGA pour voir ses chiffres, cliquez dessus pour la liste de ses cibles.",
-    "summary": "{zones} UGA · {targets} cibles, dont {located} géolocalisées",
     "view": {
       "label": "Cadrage",
       "focus": "Mes cibles",
@@ -598,7 +596,16 @@
     },
     "outsideSector": "Hors secteur",
     "franceFailed": "Impossible de charger la carte de France.",
-    "noData": "Sans donnée"
+    "noData": "Sans donnée",
+    "targetSize": "Cible (taille = visites prévues)",
+    "opportunities": "Médecins {value} non ciblés",
+    "opportunity": "Non ciblé · potentiel {value}",
+    "lastCalls": "{count, plural, one {# visite} other {# visites}} au cycle précédent",
+    "coverage": "Médecins {value} ciblés",
+    "toTarget": "{count, plural, one {# médecin à fort potentiel à cibler} other {# médecins à fort potentiel à cibler}}",
+    "addTargets": "Ajouter des cibles",
+    "allCovered": "Tous les médecins {value} du secteur sont ciblés.",
+    "showOnMap": "Voir sur la carte"
   },
   "MapControls": {
     "zoomIn": "Zoomer",
@@ -646,5 +653,54 @@
     "goals": "{call} visites · {evtAtt} événements · {aemail} e-mails",
     "open": "Ouvrir",
     "empty": "Aucun plan ne correspond à ces filtres."
+  },
+  "Glance": {
+    "keyPoints": "Points clés",
+    "verdict": {
+      "good": "Plan bien aligné sur le marché",
+      "warning": "Plan à ajuster",
+      "critical": "Plan déséquilibré",
+      "neutral": "Pas de données marché pour juger le plan"
+    },
+    "verdictShort": {
+      "good": "Bien aligné",
+      "warning": "À ajuster",
+      "critical": "Déséquilibré",
+      "neutral": "Non évalué"
+    },
+    "point": {
+      "under": "{brick} est négligée : {gap} points de moins que son poids marché.",
+      "over": "{brick} est sur-investie : {gap} points de plus que son poids marché.",
+      "opportunities": "{count, plural, one {# médecin {value}} other {# médecins {value}}} du secteur {count, plural, one {n'est pas ciblé} other {ne sont pas ciblés}}.",
+      "more": "{value} % d'interactions en plus que le réalisé {cycle}.",
+      "less": "{value} % d'interactions en moins que le réalisé {cycle}.",
+      "nothing": "Rien à signaler : l'activité suit le poids du marché."
+    },
+    "alignment": "Alignement marché",
+    "alignmentHint": "Part de l'activité répartie comme les ventes du secteur (100 % = parfait).",
+    "gap": {
+      "title": "Où porter l'effort",
+      "intro": "Écart entre la part de l'activité prévue et le poids marché de chaque UGA.",
+      "under": "Négligée",
+      "over": "Sur-investie",
+      "noData": "Aucune donnée marché sur ce secteur.",
+      "tooltip": "{brick} : {plan} % du plan pour {market} % du marché"
+    },
+    "coverage": {
+      "title": "Couverture par {label}",
+      "potential": "potentiel",
+      "intro": "Médecins du secteur ciblés par le plan.",
+      "count": "{targeted} / {total} ciblés",
+      "calls": "{value} visites / médecin",
+      "noData": "Aucune qualification sur les médecins de ce secteur."
+    },
+    "channels": {
+      "title": "Répartition des canaux",
+      "none": "Aucune interaction prévue.",
+      "call": "Visites",
+      "evtAtt": "Événements",
+      "aemail": "E-mails"
+    },
+    "details": "Voir le détail par UGA"
   }
 }

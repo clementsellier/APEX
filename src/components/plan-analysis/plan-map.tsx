@@ -7,7 +7,8 @@ import { labelPoint } from "@/components/map/geo";
 import { diverging, NO_DATA, sequential, type Scale } from "@/components/map/scales";
 import { UgaMap, type MapZone } from "@/components/map/uga-map";
 import type { MapTarget } from "@/lib/plan-map";
-import type { BrickStats } from "@/lib/plan-stats";
+import type { BrickStats, Opportunity, PlanStats } from "@/lib/plan-stats";
+import Link from "next/link";
 
 type Indicator = "gap" | "market" | "evolution" | "interactions";
 type View = "focus" | "all" | "france";
@@ -36,11 +37,18 @@ export function PlanMap({
   bricks,
   targets,
   referenceCycle,
+  segments,
+  opportunities,
+  addHref,
 }: {
   zones: { code: string; department: string | null; geometry: Geometry }[];
   bricks: BrickStats[];
   targets: MapTarget[];
   referenceCycle: string | null;
+  segments: PlanStats["segments"];
+  opportunities: Opportunity[];
+  /** Écran d'ajout de cibles (délégué, plan en création) ; null = lecture seule. */
+  addHref: string | null;
 }) {
   const t = useTranslations("Map");
   const format = useFormatter();
@@ -52,6 +60,11 @@ export function PlanMap({
   // Reste de la France : chargé seulement quand on choisit cette vue.
   const [france, setFrance] = useState<{ code: string; geometry: Geometry }[] | null>(null);
   const [franceState, setFranceState] = useState<"idle" | "loading" | "failed">("idle");
+  const [showOpps, setShowOpps] = useState(true);
+  const [flyTo, setFlyTo] = useState<{ lng: number; lat: number; key: number } | null>(null);
+  const goTo = (lng: number | null, lat: number | null) => {
+    if (lng !== null && lat !== null) setFlyTo((prev) => ({ lng, lat, key: (prev?.key ?? 0) + 1 }));
+  };
 
   const byBrick = useMemo(() => new Map(bricks.map((b) => [b.brick, b])), [bricks]);
   const pct = (v: number) => format.number(v / 100, { style: "percent", maximumFractionDigits: 0 });
@@ -141,13 +154,68 @@ export function PlanMap({
     }
   }
 
+  // Taille des points selon les visites prévues : un coup d'œil suffit pour voir où va l'effort.
   const points = useMemo(
-    () =>
-      targets.flatMap((tg) =>
-        tg.lng !== null && tg.lat !== null ? [{ id: tg.id, lng: tg.lng, lat: tg.lat }] : [],
+    () => [
+      ...targets.flatMap((tg) =>
+        tg.lng !== null && tg.lat !== null
+          ? [{ id: tg.id, lng: tg.lng, lat: tg.lat, radius: targetRadius(tg.goals.call) }]
+          : [],
       ),
-    [targets],
+      ...(showOpps
+        ? opportunities.flatMap((o) =>
+            o.lng !== null && o.lat !== null
+              ? [
+                  {
+                    id: `opp:${o.id}`,
+                    lng: o.lng,
+                    lat: o.lat,
+                    radius: 6,
+                    kind: "opportunity" as const,
+                  },
+                ]
+              : [],
+          )
+        : []),
+    ],
+    [targets, opportunities, showOpps],
   );
+  const targetById = useMemo(() => new Map(targets.map((tg) => [tg.id, tg])), [targets]);
+  const oppById = useMemo(
+    () => new Map(opportunities.map((o) => [`opp:${o.id}`, o])),
+    [opportunities],
+  );
+  const pointDetails = (id: string) => {
+    const tg = targetById.get(id);
+    if (tg) {
+      return (
+        <>
+          <p className="font-semibold">{tg.name}</p>
+          <p className="text-foreground/60">
+            {tg.specialty ?? "—"} · {tg.brick ?? "—"}
+          </p>
+          <p className="mt-1.5">{t("goals", tg.goals)}</p>
+        </>
+      );
+    }
+    const o = oppById.get(id);
+    if (!o) return null;
+    return (
+      <>
+        <p className="font-semibold">{o.name}</p>
+        <p className="text-foreground/60">
+          {o.specialty ?? "—"} · {o.brick ?? "—"}
+        </p>
+        <p className="mt-1.5 font-medium text-[#c2410c] dark:text-[#fb923c]">
+          {t("opportunity", { value: o.value })}
+        </p>
+        {o.lastCalls > 0 && (
+          <p className="text-foreground/60">{t("lastCalls", { count: o.lastCalls })}</p>
+        )}
+      </>
+    );
+  };
+  const topSegment = segments.values[0];
 
   const selectedTargets = selected ? targets.filter((tg) => tg.brick === selected) : [];
 
@@ -225,9 +293,27 @@ export function PlanMap({
           {t("noData")}
         </li>
         <li className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full border-2 border-background bg-foreground ring-1 ring-foreground/30" />
-          {t("targetPoint")}
+          <span className="flex items-end gap-0.5">
+            <span className="h-2 w-2 rounded-full bg-foreground" />
+            <span className="h-3 w-3 rounded-full bg-foreground" />
+            <span className="h-4 w-4 rounded-full bg-foreground" />
+          </span>
+          {t("targetSize")}
         </li>
+        {opportunities.length > 0 && (
+          <li>
+            <label className="flex cursor-pointer items-center gap-1.5">
+              <input
+                type="checkbox"
+                checked={showOpps}
+                onChange={(e) => setShowOpps(e.target.checked)}
+                className="accent-[#eb6834]"
+              />
+              <span className="h-3.5 w-3.5 rounded-full border-[2.5px] border-[#eb6834] dark:border-[#d95926]" />
+              {t("opportunities", { value: opportunities[0].value })}
+            </label>
+          </li>
+        )}
         {view === "france" && (
           <li className="flex items-center gap-1.5">
             <span className="h-3 w-3 rounded-sm border border-foreground/20 bg-foreground/5" />
@@ -271,6 +357,8 @@ export function PlanMap({
           focus={focus}
           context={context}
           tooltip={details}
+          pointTooltip={pointDetails}
+          flyTo={flyTo}
           ariaLabel={t("aria")}
         />
 
@@ -308,20 +396,92 @@ export function PlanMap({
               </div>
             </div>
           ) : (
-            <div className="flex flex-col gap-2 text-foreground/70">
-              <p className="font-medium text-foreground">{t("panelTitle")}</p>
-              <p>{t("panelHint")}</p>
-              <p className="text-xs">
-                {t("summary", {
-                  zones: zones.length,
-                  targets: targets.length,
-                  located: points.length,
-                })}
-              </p>
+            <div className="flex flex-col gap-4">
+              <p className="font-medium">{t("panelTitle")}</p>
+              {/* D'un coup d'œil : couverture du meilleur potentiel et opportunités */}
+              {topSegment && (
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex items-baseline justify-between">
+                    <span className="inline-flex items-center gap-1.5 text-foreground/70">
+                      <span
+                        className="h-2.5 w-2.5 rounded-full"
+                        style={{ backgroundColor: topSegment.color ?? "currentColor" }}
+                      />
+                      {t("coverage", { value: topSegment.value })}
+                    </span>
+                    <span className="text-2xl font-semibold tabular-nums">
+                      {topSegment.targeted}
+                      <span className="text-base text-foreground/50">/{topSegment.total}</span>
+                    </span>
+                  </div>
+                  <div className="h-2 overflow-hidden rounded-full bg-foreground/10">
+                    <div
+                      className="h-full rounded-full bg-[#2a78d6] dark:bg-[#3987e5]"
+                      style={{
+                        width: `${topSegment.total ? (topSegment.targeted / topSegment.total) * 100 : 0}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+              {opportunities.length > 0 ? (
+                <div className="flex flex-col gap-2">
+                  <p className="text-xs font-medium tracking-wide text-foreground/50 uppercase">
+                    {t("toTarget", { count: opportunities.length })}
+                  </p>
+                  <ul className="flex flex-col gap-1.5">
+                    {opportunities.slice(0, 5).map((o) => (
+                      <li key={o.id}>
+                        <button
+                          type="button"
+                          onClick={() => goTo(o.lng, o.lat)}
+                          disabled={o.lng === null}
+                          title={t("showOnMap")}
+                          className="flex w-full items-center gap-2 rounded-lg bg-[#eb6834]/10 px-2.5 py-2 text-left transition hover:bg-[#eb6834]/20 disabled:cursor-default"
+                        >
+                          <span className="h-3 w-3 shrink-0 rounded-full border-2 border-[#eb6834]" />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate font-medium">{o.name}</span>
+                            <span className="block text-xs text-foreground/60">
+                              {o.brick ?? "—"}
+                              {o.lastCalls > 0 && <> · {t("lastCalls", { count: o.lastCalls })}</>}
+                            </span>
+                          </span>
+                          {o.lng !== null && (
+                            <span aria-hidden className="text-foreground/40">
+                              ⌖
+                            </span>
+                          )}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  {addHref && (
+                    <Link
+                      href={addHref}
+                      className="rounded-full bg-foreground px-4 py-2 text-center text-sm font-medium text-background transition hover:opacity-90"
+                    >
+                      + {t("addTargets")}
+                    </Link>
+                  )}
+                </div>
+              ) : (
+                topSegment && (
+                  <p className="text-sm text-foreground/60">
+                    {t("allCovered", { value: topSegment.value })}
+                  </p>
+                )
+              )}
+              <p className="text-xs text-foreground/50">{t("panelHint")}</p>
             </div>
           )}
         </aside>
       </div>
     </div>
   );
+}
+
+/** Rayon d'une cible selon ses visites prévues (aire proportionnelle, plafonnée). */
+function targetRadius(calls: number) {
+  return Math.min(14, 4 + 2.2 * Math.sqrt(Math.max(0, calls)));
 }
