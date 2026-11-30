@@ -9,7 +9,6 @@ import {
   setWorkerUrl,
   getVersion,
   type GeoJSONSource,
-  type MapLayerMouseEvent,
   type MapMouseEvent,
 } from "maplibre-gl";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -29,7 +28,17 @@ export type MapZone = {
   /** Zone mise en avant (contour plus épais). */
   emphasis?: boolean;
 };
-export type MapPoint = { id: string; lng: number; lat: number };
+export type MapPoint = {
+  id: string;
+  lng: number;
+  lat: number;
+  /** Rayon en pixels (ex. proportionnel aux visites prévues). */
+  radius?: number;
+  /** « opportunity » : cercle vide orange (PDS à fort potentiel non ciblé). */
+  kind?: "target" | "opportunity";
+};
+
+const OPPORTUNITY = { light: "#eb6834", dark: "#d95926" };
 export type MapLabel = { id: string; lng: number; lat: number; text: string };
 export type MapOutline = { id: string; geometry: Geometry };
 
@@ -83,10 +92,12 @@ export function UgaMap({
   selected,
   onSelect,
   tooltip,
+  pointTooltip,
   height = 520,
   ariaLabel,
   focus,
   context = [],
+  flyTo,
 }: {
   zones: MapZone[];
   /** Contours épais (ex. limites de secteur). */
@@ -99,10 +110,14 @@ export function UgaMap({
   onSelect?: (code: string | null) => void;
   /** Contenu de l'infobulle pour l'UGA survolée. */
   tooltip?: (code: string) => ReactNode;
+  /** Contenu de l'infobulle pour un point survolé (prioritaire sur l'UGA en dessous). */
+  pointTooltip?: (id: string) => ReactNode;
   height?: number;
   ariaLabel: string;
   /** Zones sur lesquelles cadrer (ex. un secteur choisi) ; par défaut toutes les zones. */
   focus?: { key: string; zones: { geometry: Geometry }[] } | null;
+  /** Centre la carte sur un point (ex. médecin choisi dans une liste) ; `key` relance l'animation. */
+  flyTo?: { lng: number; lat: number; key: number } | null;
   /** Zones affichées en fond, non interactives (ex. reste de la France). */
   context?: { code: string; geometry: Geometry }[];
 }) {
@@ -184,10 +199,22 @@ export function UgaMap({
       });
       m.addLayer({ id: "outline", type: "line", source: "outlines", paint: { "line-width": 2 } });
       m.addLayer({
+        id: "opps",
+        type: "circle",
+        source: "points",
+        filter: ["==", ["get", "kind"], "opportunity"],
+        paint: {
+          "circle-radius": ["get", "r"],
+          "circle-color": "rgba(0,0,0,0)",
+          "circle-stroke-width": 2.5,
+        },
+      });
+      m.addLayer({
         id: "points",
         type: "circle",
         source: "points",
-        paint: { "circle-radius": 4.5, "circle-stroke-width": 2 },
+        filter: ["!=", ["get", "kind"], "opportunity"],
+        paint: { "circle-radius": ["get", "r"], "circle-stroke-width": 2 },
       });
       setReady(true);
     });
@@ -198,14 +225,24 @@ export function UgaMap({
       hovered = code;
       if (code) m.setFeatureState({ source: "zones", id: code }, { hover: true });
     };
-    m.on("mousemove", "zone-fill", (e: MapLayerMouseEvent) => {
-      const code = e.features?.[0]?.properties?.code as string | undefined;
-      if (!code) return;
-      m.getCanvas().style.cursor = onSelectRef.current ? "pointer" : "";
-      setHoverState(code);
-      setHover({ code, x: e.point.x, y: e.point.y, width: m.getCanvas().clientWidth });
+    // Survol : un point (cible, opportunité) a priorité sur l'UGA qui le contient.
+    m.on("mousemove", (e: MapMouseEvent) => {
+      if (!m.getLayer("points")) return;
+      const width = m.getCanvas().clientWidth;
+      const point = m.queryRenderedFeatures(e.point, { layers: ["points", "opps"] })[0];
+      if (point) {
+        m.getCanvas().style.cursor = "default";
+        setHoverState(null);
+        setHover({ code: `pt:${point.properties?.id}`, x: e.point.x, y: e.point.y, width });
+        return;
+      }
+      const zone = m.queryRenderedFeatures(e.point, { layers: ["zone-fill"] })[0];
+      const code = zone?.properties?.code as string | undefined;
+      m.getCanvas().style.cursor = code && onSelectRef.current ? "pointer" : "";
+      setHoverState(code ?? null);
+      setHover(code ? { code, x: e.point.x, y: e.point.y, width } : null);
     });
-    m.on("mouseleave", "zone-fill", () => {
+    m.on("mouseout", () => {
       m.getCanvas().style.cursor = "";
       setHoverState(null);
       setHover(null);
@@ -256,7 +293,7 @@ export function UgaMap({
         points.map((p) => ({
           type: "Feature" as const,
           geometry: { type: "Point" as const, coordinates: [p.lng, p.lat] },
-          properties: { id: p.id },
+          properties: { id: p.id, kind: p.kind ?? "target", r: p.radius ?? 4.5 },
         })),
       ),
     );
@@ -273,6 +310,14 @@ export function UgaMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, zoneKey, focusKey]);
 
+  // Centrage animé sur un point demandé.
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !ready || !flyTo) return;
+    m.flyTo({ center: [flyTo.lng, flyTo.lat], zoom: Math.max(m.getZoom(), 15.5), duration: 800 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, flyTo?.key]);
+
   // Couleurs dépendant du thème.
   useEffect(() => {
     const m = map.current;
@@ -286,6 +331,7 @@ export function UgaMap({
     m.setPaintProperty("outline", "line-color", INK[theme]);
     m.setPaintProperty("points", "circle-color", INK[theme]);
     m.setPaintProperty("points", "circle-stroke-color", SURFACE[theme]);
+    m.setPaintProperty("opps", "circle-stroke-color", OPPORTUNITY[theme]);
   }, [ready, theme]);
 
   // Étiquettes HTML (peu nombreuses : codes de secteur ou d'UGA).
@@ -312,7 +358,7 @@ export function UgaMap({
     >
       {/* Hauteur explicite : la feuille de style de MapLibre impose position: relative au conteneur. */}
       <div ref={container} className="h-full w-full" role="region" aria-label={ariaLabel} />
-      {hover && tooltip && (
+      {hover && (hover.code.startsWith("pt:") ? pointTooltip : tooltip) && (
         <div
           role="tooltip"
           className="pointer-events-none absolute z-10 w-56 rounded-lg border border-black/10 bg-surface p-3 text-xs shadow-lg dark:border-white/15"
@@ -321,7 +367,9 @@ export function UgaMap({
             top: hover.y + 14,
           }}
         >
-          {tooltip(hover.code)}
+          {hover.code.startsWith("pt:")
+            ? pointTooltip?.(hover.code.slice(3))
+            : tooltip?.(hover.code)}
         </div>
       )}
     </div>

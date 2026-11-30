@@ -30,6 +30,32 @@ export type BrickStats = {
   actual: Activity & { interactions: number; accounts: number; perAccount: number | null };
 };
 
+/** Une valeur de la qualification principale du secteur (ex. Potentiel = P1). */
+export type SegmentValue = {
+  value: string;
+  color: string | null;
+  /** PDS du secteur ayant cette valeur. */
+  total: number;
+  /** Dont ciblés par le plan. */
+  targeted: number;
+  /** Visites prévues sur ces cibles. */
+  calls: number;
+};
+
+/** PDS à fort potentiel du secteur qui ne sont pas dans le plan. */
+export type Opportunity = {
+  id: string;
+  name: string;
+  specialty: string | null;
+  brick: string | null;
+  value: string;
+  color: string | null;
+  /** Visites réalisées sur la période de référence. */
+  lastCalls: number;
+  lng: number | null;
+  lat: number | null;
+};
+
 export type PlanStats = {
   plan: { id: string; name: string; status: PlanStatus; owner: string; territory: string };
   /** Période à laquelle le plan est comparé. */
@@ -38,6 +64,10 @@ export type PlanStats = {
   total: Omit<BrickStats, "brick" | "market"> & { market: { share: number | null } };
   /** 100 = répartition de l'activité du plan identique au poids marché des bricks. */
   alignment: number | null;
+  /** Couverture du secteur selon la qualification la plus répandue (ex. « Potentiel »). */
+  segments: { label: string | null; values: SegmentValue[] };
+  /** Médecins de la meilleure valeur de potentiel non ciblés, les plus actifs d'abord. */
+  opportunities: Opportunity[];
 };
 
 function interactions(a: Activity) {
@@ -72,14 +102,14 @@ export async function getPlanStats(planId: string): Promise<PlanStats> {
       name: true,
       status: true,
       territory: true,
-      owner: { select: { firstName: true, lastName: true } },
+      owner: { select: { firstName: true, lastName: true, team: true } },
       cycle: { select: { code: true, startDate: true, endDate: true } },
       targets: {
         select: {
           goalCall: true,
           goalEvtAtt: true,
           goalAemail: true,
-          account: { select: { brickCode: true } },
+          account: { select: { id: true, brickCode: true } },
         },
       },
     },
@@ -95,7 +125,7 @@ export async function getPlanStats(planId: string): Promise<PlanStats> {
         select: { code: true, startDate: true, endDate: true },
       });
 
-  const [bricks, activities] = await Promise.all([
+  const [bricks, activities, accountsInTerritory] = await Promise.all([
     db.brick.findMany({
       where: { territory: plan.territory },
       select: {
@@ -118,6 +148,24 @@ export async function getPlanStats(planId: string): Promise<PlanStats> {
           select: { type: true, accountId: true, account: { select: { brickCode: true } } },
         })
       : Promise.resolve([]),
+    db.account.findMany({
+      where: { brick: { territory: plan.territory } },
+      select: {
+        id: true,
+        name: true,
+        specialty: true,
+        brickCode: true,
+        qualifs: {
+          where: plan.owner.team ? { team: plan.owner.team } : undefined,
+          select: { label: true, value: true, color: true },
+        },
+        addresses: {
+          where: { isPrimary: true },
+          select: { latitude: true, longitude: true },
+          take: 1,
+        },
+      },
+    }),
   ]);
 
   // ─── Agrégation par brick ───
@@ -218,7 +266,67 @@ export async function getPlanStats(planId: string): Promise<PlanStats> {
         )
       : null;
 
+  // ─── Couverture par potentiel et opportunités ───
+  const labelCount = new Map<string, number>();
+  for (const a of accountsInTerritory)
+    for (const q of a.qualifs) labelCount.set(q.label, (labelCount.get(q.label) ?? 0) + 1);
+  const segmentLabel = [...labelCount.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+  const callsByAccount = new Map<string, number>();
+  for (const t of plan.targets) callsByAccount.set(t.account.id, t.goalCall);
+  const lastCalls = new Map<string, number>();
+  for (const a of activities) {
+    if (a.type === "CALL") lastCalls.set(a.accountId, (lastCalls.get(a.accountId) ?? 0) + 1);
+  }
+
+  const segmentMap = new Map<string, SegmentValue>();
+  const tagged: {
+    account: (typeof accountsInTerritory)[number];
+    value: string;
+    color: string | null;
+  }[] = [];
+  if (segmentLabel) {
+    for (const a of accountsInTerritory) {
+      const q = a.qualifs.find((x) => x.label === segmentLabel);
+      if (!q) continue;
+      tagged.push({ account: a, value: q.value, color: q.color });
+      const seg = segmentMap.get(q.value) ?? {
+        value: q.value,
+        color: q.color,
+        total: 0,
+        targeted: 0,
+        calls: 0,
+      };
+      seg.total += 1;
+      if (callsByAccount.has(a.id)) {
+        seg.targeted += 1;
+        seg.calls += callsByAccount.get(a.id)!;
+      }
+      segmentMap.set(q.value, seg);
+    }
+  }
+  // « P1 » avant « P2 » : ordre naturel des valeurs (le meilleur potentiel en premier).
+  const segmentValues = [...segmentMap.values()].sort((a, b) =>
+    a.value.localeCompare(b.value, undefined, { numeric: true }),
+  );
+  const top = segmentValues[0]?.value;
+  const opportunities: Opportunity[] = tagged
+    .filter((t) => t.value === top && !callsByAccount.has(t.account.id))
+    .map((t) => ({
+      id: t.account.id,
+      name: t.account.name,
+      specialty: t.account.specialty,
+      brick: t.account.brickCode,
+      value: t.value,
+      color: t.color,
+      lastCalls: lastCalls.get(t.account.id) ?? 0,
+      lng: t.account.addresses[0]?.longitude ?? null,
+      lat: t.account.addresses[0]?.latitude ?? null,
+    }))
+    .sort((a, b) => b.lastCalls - a.lastCalls || a.name.localeCompare(b.name));
+
   return {
+    segments: { label: segmentLabel, values: segmentValues },
+    opportunities,
     plan: {
       id: plan.id,
       name: plan.name,

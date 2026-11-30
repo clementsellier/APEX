@@ -49,6 +49,12 @@ export async function PlanMapView({
           bricks={stats.bricks}
           targets={targets}
           referenceCycle={stats.reference?.cycle ?? null}
+          segments={stats.segments}
+          opportunities={stats.opportunities}
+          // Seul le délégué peut ajouter des cibles (écran d'ajout de son plan en création).
+          addHref={
+            base.startsWith("/field/") && stats.plan.status === "IN_CREATION" ? `${base}/add` : null
+          }
         />
       )}
       {withoutShape.length > 0 && (

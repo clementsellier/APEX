@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { getPlanStats, type BrickStats } from "@/lib/plan-stats";
+import { AlignmentGauge, ChannelMix, GapBars, KeyInsights, SegmentCoverage } from "./glance";
 import { PlanTabs } from "./plan-tabs";
 import { ShareChart } from "./share-chart";
 
@@ -62,11 +63,6 @@ export async function PlanStatsView({
       value: n(total.plan.perTarget, 1),
       sub: t("Stats.tile.perAccount", { value: n(total.actual.perAccount, 1), cycle: refCycle }),
     },
-    {
-      label: t("Stats.tile.alignment"),
-      value: pct(alignment, 0),
-      sub: t("Stats.tile.alignmentHint"),
-    },
   ];
 
   return (
@@ -85,7 +81,14 @@ export async function PlanStatsView({
 
       <PlanTabs base={base} active="stats" withPlanTab={withPlanTab} />
 
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {/* 1. D'un coup d'œil : verdict, points clés et score d'alignement */}
+      <div className="grid gap-4 lg:grid-cols-[1fr_18rem]">
+        <KeyInsights stats={stats} t={t} format={format} />
+        <AlignmentGauge value={alignment} t={t} format={format} />
+      </div>
+
+      {/* 2. Chiffres clés */}
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {tiles.map((tile, i) => (
           <div
             key={tile.label}
@@ -99,95 +102,115 @@ export async function PlanStatsView({
         ))}
       </section>
 
-      <section className="rounded-2xl border bg-surface border-black/10 p-5 dark:border-white/10">
-        <h2 className="font-medium">{t("Stats.chart.title")}</h2>
-        <p className="mb-4 text-sm text-foreground/60">{t("Stats.chart.intro")}</p>
-        <ShareChart
-          rows={bricks.map((b) => ({
-            brick: b.brick,
-            plan: b.plan.share,
-            market: b.market.share,
-            evolution: b.market.evolution,
-          }))}
-        />
-      </section>
-
-      <section>
-        <h2 className="mb-3 font-medium">{t("Stats.table.title")}</h2>
-        <div className="overflow-x-auto rounded-2xl border bg-surface border-black/10 dark:border-white/10">
-          <table className="w-full min-w-[960px] text-right text-sm tabular-nums">
-            <thead className="text-foreground/60">
-              <tr className="bg-foreground/5 text-xs tracking-wide uppercase">
-                <th className="px-3 pt-2.5 pb-1 text-left font-medium" />
-                <th
-                  colSpan={6}
-                  className="border-l border-black/10 px-3 pt-2.5 pb-1 text-center font-medium dark:border-white/10"
-                >
-                  {t("Stats.table.plan")}
-                </th>
-                <th
-                  colSpan={2}
-                  className="border-l border-black/10 px-3 pt-2.5 pb-1 text-center font-medium dark:border-white/10"
-                >
-                  {t("Stats.table.market")}
-                </th>
-                <th
-                  colSpan={6}
-                  className="border-l border-black/10 px-3 pt-2.5 pb-1 text-center font-medium dark:border-white/10"
-                >
-                  {actualLabel}
-                </th>
-              </tr>
-              <tr className="bg-foreground/5">
-                <th className="px-3 pt-1 pb-2.5 whitespace-nowrap text-left font-medium">
-                  {t("Stats.table.brick")}
-                </th>
-                {[...ACTIVITY_COLS, "interactions", "targets", "perTarget"].map((c, i) => (
-                  <th
-                    key={`p-${c}`}
-                    className={`px-3 pt-1 pb-2.5 whitespace-nowrap font-medium ${i === 0 ? SEP : ""}`}
-                  >
-                    {t(`Stats.col.${c}`)}
-                  </th>
-                ))}
-                <th className={`px-3 pt-1 pb-2.5 whitespace-nowrap font-medium ${SEP}`}>
-                  {t("Stats.col.share")}
-                </th>
-                <th className="px-3 pt-1 pb-2.5 whitespace-nowrap font-medium">
-                  {t("Stats.col.evolution")}
-                </th>
-                {[...ACTIVITY_COLS, "interactions", "accounts", "perAccount"].map((c, i) => (
-                  <th
-                    key={`a-${c}`}
-                    className={`px-3 pt-1 pb-2.5 whitespace-nowrap font-medium ${i === 0 ? SEP : ""}`}
-                  >
-                    {t(`Stats.col.${c}`)}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {bricks.map((b) => (
-                <Row key={b.brick} label={b.brick} row={b} n={n} pct={pct} />
-              ))}
-            </tbody>
-            <tfoot>
-              <Row
-                label={t("Stats.table.total")}
-                row={{
-                  ...total,
-                  brick: "",
-                  market: { share: total.market.share, evolution: null },
-                }}
-                n={n}
-                pct={pct}
-                strong
-              />
-            </tfoot>
-          </table>
+      {/* 3. Où porter l'effort : écarts par UGA, couverture par potentiel, canaux */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <GapBars bricks={bricks} t={t} format={format} />
+        <div className="flex flex-col gap-4">
+          <SegmentCoverage segments={stats.segments} t={t} format={format} />
+          <ChannelMix plan={total.plan} t={t} format={format} />
         </div>
-        <p className="mt-2 text-xs text-foreground/50">{t("Stats.table.note")}</p>
-      </section>
+      </div>
+
+      {/* 4. Détail, replié par défaut */}
+      <details className="group rounded-2xl border bg-surface border-black/10 dark:border-white/10">
+        <summary className="flex cursor-pointer list-none items-center justify-between px-5 py-4 font-medium">
+          {t("Glance.details")}
+          <span aria-hidden className="text-foreground/50 transition group-open:rotate-180">
+            ⌄
+          </span>
+        </summary>
+        <div className="flex flex-col gap-8 border-t border-black/5 p-5 dark:border-white/10">
+          <section>
+            <h2 className="font-medium">{t("Stats.chart.title")}</h2>
+            <p className="mb-4 text-sm text-foreground/60">{t("Stats.chart.intro")}</p>
+            <ShareChart
+              rows={bricks.map((b) => ({
+                brick: b.brick,
+                plan: b.plan.share,
+                market: b.market.share,
+                evolution: b.market.evolution,
+              }))}
+            />
+          </section>
+
+          <section>
+            <h2 className="mb-3 font-medium">{t("Stats.table.title")}</h2>
+            <div className="overflow-x-auto rounded-2xl border bg-surface border-black/10 dark:border-white/10">
+              <table className="w-full min-w-[960px] text-right text-sm tabular-nums">
+                <thead className="text-foreground/60">
+                  <tr className="bg-foreground/5 text-xs tracking-wide uppercase">
+                    <th className="px-3 pt-2.5 pb-1 text-left font-medium" />
+                    <th
+                      colSpan={6}
+                      className="border-l border-black/10 px-3 pt-2.5 pb-1 text-center font-medium dark:border-white/10"
+                    >
+                      {t("Stats.table.plan")}
+                    </th>
+                    <th
+                      colSpan={2}
+                      className="border-l border-black/10 px-3 pt-2.5 pb-1 text-center font-medium dark:border-white/10"
+                    >
+                      {t("Stats.table.market")}
+                    </th>
+                    <th
+                      colSpan={6}
+                      className="border-l border-black/10 px-3 pt-2.5 pb-1 text-center font-medium dark:border-white/10"
+                    >
+                      {actualLabel}
+                    </th>
+                  </tr>
+                  <tr className="bg-foreground/5">
+                    <th className="px-3 pt-1 pb-2.5 whitespace-nowrap text-left font-medium">
+                      {t("Stats.table.brick")}
+                    </th>
+                    {[...ACTIVITY_COLS, "interactions", "targets", "perTarget"].map((c, i) => (
+                      <th
+                        key={`p-${c}`}
+                        className={`px-3 pt-1 pb-2.5 whitespace-nowrap font-medium ${i === 0 ? SEP : ""}`}
+                      >
+                        {t(`Stats.col.${c}`)}
+                      </th>
+                    ))}
+                    <th className={`px-3 pt-1 pb-2.5 whitespace-nowrap font-medium ${SEP}`}>
+                      {t("Stats.col.share")}
+                    </th>
+                    <th className="px-3 pt-1 pb-2.5 whitespace-nowrap font-medium">
+                      {t("Stats.col.evolution")}
+                    </th>
+                    {[...ACTIVITY_COLS, "interactions", "accounts", "perAccount"].map((c, i) => (
+                      <th
+                        key={`a-${c}`}
+                        className={`px-3 pt-1 pb-2.5 whitespace-nowrap font-medium ${i === 0 ? SEP : ""}`}
+                      >
+                        {t(`Stats.col.${c}`)}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {bricks.map((b) => (
+                    <Row key={b.brick} label={b.brick} row={b} n={n} pct={pct} />
+                  ))}
+                </tbody>
+                <tfoot>
+                  <Row
+                    label={t("Stats.table.total")}
+                    row={{
+                      ...total,
+                      brick: "",
+                      market: { share: total.market.share, evolution: null },
+                    }}
+                    n={n}
+                    pct={pct}
+                    strong
+                  />
+                </tfoot>
+              </table>
+            </div>
+            <p className="mt-2 text-xs text-foreground/50">{t("Stats.table.note")}</p>
+          </section>
+        </div>
+      </details>
     </div>
   );
 }
