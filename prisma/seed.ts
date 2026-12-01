@@ -5,16 +5,29 @@ import bcrypt from "bcryptjs";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { existsSync, readFileSync } from "node:fs";
 import { PrismaClient, type ActivityType } from "../src/generated/prisma/client";
+import { pgOptions, TRANSACTION_OPTIONS } from "../src/lib/pg-options";
 import { applyUgaImport, parseUgaExcel, parseUgaGeoJson } from "../src/lib/uga/import";
 
 const db = new PrismaClient({
-  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+  adapter: new PrismaPg(pgOptions()),
+  transactionOptions: TRANSACTION_OPTIONS,
 });
 
 // Mot de passe commun à tous les comptes de démo (local uniquement).
 const DEMO_PASSWORD = "apex-demo";
 
 async function main() {
+  // Garde-fou : le seed vide toute la base. Sur une base distante (Supabase…), il faut le demander
+  // explicitement avec ALLOW_REMOTE_SEED=1, pour ne jamais effacer des données réelles par erreur.
+  const host = new URL(process.env.DATABASE_URL ?? "postgresql://localhost").hostname;
+  const local = ["localhost", "127.0.0.1", "::1", "db"].includes(host);
+  if (!local && process.env.ALLOW_REMOTE_SEED !== "1") {
+    throw new Error(
+      `Seed refusé sur la base distante « ${host} » : il efface toutes les données. ` +
+        "Relancez avec ALLOW_REMOTE_SEED=1 si c'est voulu (base de démo vide).",
+    );
+  }
+
   // On vide dans l'ordre inverse des dépendances.
   await db.activity.deleteMany();
   await db.planEvent.deleteMany();

@@ -304,9 +304,11 @@ export async function getPlanStats(planId: string): Promise<PlanStats> {
       segmentMap.set(q.value, seg);
     }
   }
-  // « P1 » avant « P2 » : ordre naturel des valeurs (le meilleur potentiel en premier).
-  const segmentValues = [...segmentMap.values()].sort((a, b) =>
-    a.value.localeCompare(b.value, undefined, { numeric: true }),
+  // Le meilleur potentiel en premier : « HTA++ » > « HTA+ » > « HTA- », puis « P1 » avant « P2 ».
+  const segmentValues = [...segmentMap.values()].sort(
+    (a, b) =>
+      potentialScore(b.value) - potentialScore(a.value) ||
+      a.value.localeCompare(b.value, undefined, { numeric: true }),
   );
   const top = segmentValues[0]?.value;
   const opportunities: Opportunity[] = tagged
@@ -360,4 +362,9 @@ export async function getPlanStats(planId: string): Promise<PlanStats> {
 
 function pick({ call, evtAtt, aemail }: Activity): Activity {
   return { call, evtAtt, aemail };
+}
+
+/** Rang d'une valeur de qualification : chaque « + » ajoute un cran, chaque « - » en retire un. */
+function potentialScore(value: string) {
+  return (value.match(/\+/g)?.length ?? 0) - (value.match(/-/g)?.length ?? 0);
 }

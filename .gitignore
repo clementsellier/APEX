@@ -56,3 +56,6 @@ next-env.d.ts
 
 # Worker MapLibre copié à l installation
 /public/vendor/
+
+# Certificats de connexion (ex. Supabase)
+/certs/
