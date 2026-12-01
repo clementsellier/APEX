@@ -5,18 +5,18 @@ de le faire valider par leur manager, puis de l'envoyer dans le CRM. Interface F
 
 ## Stack
 
-| Rôle | Outil |
-|---|---|
-| Framework | Next.js 16 (App Router) + TypeScript |
-| Base de données | PostgreSQL 17 + PostGIS (Docker en local) |
-| ORM | Prisma 7 (`prisma/schema.prisma`, client généré dans `src/generated/prisma`) |
-| Authentification | Auth.js v5 (identifiants, session JWT, rôles) — `src/auth.ts`, `src/lib/dal.ts`, `src/proxy.ts` |
-| Interface | Tailwind CSS 4 (+ shadcn/ui à ajouter), Framer Motion |
-| Tableaux / graphiques | TanStack Table, ECharts |
-| Langues | next-intl (cookie `NEXT_LOCALE`, fichiers `messages/fr.json` et `messages/en.json`) |
-| E-mails | Nodemailer → Mailpit en local |
-| Imports Excel | ExcelJS |
-| Tests | Vitest, Playwright |
+| Rôle                  | Outil                                                                                           |
+| --------------------- | ----------------------------------------------------------------------------------------------- |
+| Framework             | Next.js 16 (App Router) + TypeScript                                                            |
+| Base de données       | PostgreSQL 17 + PostGIS (Docker en local)                                                       |
+| ORM                   | Prisma 7 (`prisma/schema.prisma`, client généré dans `src/generated/prisma`)                    |
+| Authentification      | Auth.js v5 (identifiants, session JWT, rôles) — `src/auth.ts`, `src/lib/dal.ts`, `src/proxy.ts` |
+| Interface             | Tailwind CSS 4 (+ shadcn/ui à ajouter), Framer Motion                                           |
+| Tableaux / graphiques | TanStack Table, ECharts                                                                         |
+| Langues               | next-intl (cookie `NEXT_LOCALE`, fichiers `messages/fr.json` et `messages/en.json`)             |
+| E-mails               | Nodemailer → Mailpit en local                                                                   |
+| Imports Excel         | ExcelJS                                                                                         |
+| Tests                 | Vitest, Playwright                                                                              |
 
 ## Démarrer en local
 
@@ -52,16 +52,18 @@ npm run dev          # http://localhost:3000
 
 ## Scripts utiles
 
-| Script | Effet |
-|---|---|
-| `npm run db:reset` | Vide la base, rejoue les migrations et le seed |
-| `npm run typecheck` | Vérification TypeScript |
-| `npm run lint` / `npm run format` | ESLint / Prettier |
-| `npm test` / `npm run test:e2e` | Tests unitaires / parcours navigateur |
+| Script                            | Effet                                                                       |
+| --------------------------------- | --------------------------------------------------------------------------- |
+| `npm run db:reset`                | Vide la base, rejoue les migrations et le seed                              |
+| `npm run db:deploy`               | Applique les migrations sur une base distante (Supabase), sans rien effacer |
+| `npm run typecheck`               | Vérification TypeScript                                                     |
+| `npm run lint` / `npm run format` | ESLint / Prettier                                                           |
+| `npm test` / `npm run test:e2e`   | Tests unitaires / parcours navigateur                                       |
 
 ## Déploiement
 
-- **Démo / préproduction** : Vercel + Postgres Neon (région UE).
+- **Base de données hébergée** : Supabase (région UE), voir [docs/supabase.md](docs/supabase.md).
+- **Démo / préproduction** : Vercel (ou équivalent) branché sur la base Supabase.
 - **Production hors Vercel** : `Dockerfile` (build `standalone`).
 
 ## Arborescence

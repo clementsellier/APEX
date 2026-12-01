@@ -1,0 +1,85 @@
+# Base de données sur Supabase
+
+APEX n'utilise de Supabase que la **base PostgreSQL** : l'authentification reste gérée par
+Auth.js et l'accès aux données passe par Prisma. Les clés d'API Supabase (`anon`,
+`service_role`) ne sont donc **pas nécessaires** et ne doivent pas être ajoutées au projet.
+
+## 1. Créer le projet
+
+1. Sur [supabase.com](https://supabase.com), créer un projet dans une **région européenne**
+   (Paris `eu-west-3` de préférence, sinon Francfort) — données nominatives de médecins (RGPD).
+2. Choisir un **mot de passe de base de données** long et le ranger dans un gestionnaire de
+   mots de passe : il fait partie des URL de connexion.
+3. Plan **Pro** recommandé hors démo : le plan gratuit met le projet en pause après une semaine
+   sans activité et n'a pas de sauvegarde quotidienne.
+
+## 2. Récupérer les URL de connexion
+
+Bouton **Connect** du projet → onglet **ORMs** (ou _Connection string_) :
+
+| Variable       | Connexion Supabase   | Port | Utilisée par                |
+| -------------- | -------------------- | ---- | --------------------------- |
+| `DATABASE_URL` | _Transaction pooler_ | 6543 | l'application (requêtes)    |
+| `DIRECT_URL`   | _Session pooler_     | 5432 | Prisma (migrations, Studio) |
+
+> La _Direct connection_ de Supabase n'est joignable qu'en IPv6 : sur la plupart des réseaux
+> (box, entreprise), utiliser le **Session pooler** pour `DIRECT_URL`.
+
+Remplacer `[YOUR-PASSWORD]` par le mot de passe et ajouter `?sslmode=require` à la fin.
+
+## 3. Vérifier le serveur (SSL)
+
+Supabase chiffre les connexions avec sa propre autorité de certification. Pour que
+l'application vérifie qu'elle parle bien à Supabase :
+
+1. **Database → Settings → SSL Configuration → Download certificate**.
+2. Enregistrer le fichier sous `certs/supabase-ca.crt` (dossier ignoré par Git).
+3. Optionnel : activer **Enforce SSL on incoming connections**.
+
+## 4. Configurer `.env`
+
+```dotenv
+DATABASE_URL="postgresql://postgres.<projet>:<mot-de-passe>@aws-0-eu-west-3.pooler.supabase.com:6543/postgres?sslmode=require"
+DIRECT_URL="postgresql://postgres.<projet>:<mot-de-passe>@aws-0-eu-west-3.pooler.supabase.com:5432/postgres?sslmode=require"
+DATABASE_CA_CERT="certs/supabase-ca.crt"
+```
+
+Garder les lignes locales en commentaire pour pouvoir revenir à la base Docker.
+Le fichier `.env` n'est jamais commité.
+
+## 5. Créer les tables
+
+```powershell
+npm run db:deploy
+```
+
+Applique les migrations existantes (`prisma migrate deploy`), sans rien générer ni effacer.
+À relancer après chaque nouvelle migration, avant de déployer l'application.
+
+## 6. Charger les données
+
+- **Données réelles** : back-office → **Données** (PDS, qualifications, utilisateurs, plans)
+  et **Carte** (référentiel UGA IQVIA).
+- **Démo** (base vide uniquement) : le seed **efface toute la base** ; il refuse de tourner sur
+  une base distante sans autorisation explicite :
+
+  ```powershell
+  $env:ALLOW_REMOTE_SEED = "1"; npm run db:seed; Remove-Item Env:ALLOW_REMOTE_SEED
+  ```
+
+## 7. Sécurité
+
+- **API automatique de Supabase** : le schéma `public` est exposé par défaut via l'API REST
+  (PostgREST). La migration `enable_row_level_security` active le RLS sur toutes les tables,
+  **sans politique** : cette API ne peut ni lire ni écrire. Prisma, qui se connecte avec le
+  rôle propriétaire des tables, n'est pas concerné. Pour aller plus loin, l'API peut être
+  désactivée : **Settings → Data API**.
+- **Accès** : limiter les membres de l'organisation Supabase ; activer la double
+  authentification sur les comptes.
+- **Mot de passe** : en cas de fuite, le changer dans **Database → Settings** puis mettre à jour
+  les deux URL.
+
+## Revenir à la base locale
+
+Remettre l'URL locale dans `DATABASE_URL`, commenter `DIRECT_URL` et `DATABASE_CA_CERT`, puis
+`npm run db:up`.
