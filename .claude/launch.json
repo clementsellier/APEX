@@ -1,6 +1,17 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "apex-dev", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 3000 }
+    { "name": "apex-dev", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 3000 },
+    {
+      "name": "apex-local-db",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev"],
+      "port": 3000,
+      "env": {
+        "DATABASE_URL": "postgresql://apex:apex@localhost:5432/apex?schema=public",
+        "DIRECT_URL": "postgresql://apex:apex@localhost:5432/apex?schema=public",
+        "DATABASE_CA_CERT": ""
+      }
+    }
   ]
 }

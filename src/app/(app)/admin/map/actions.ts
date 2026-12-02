@@ -6,43 +6,67 @@ import { db } from "@/lib/db";
 import { requireRole } from "@/lib/dal";
 import {
   applyUgaImport,
+  mergeRows,
   parseUgaExcel,
-  parseUgaGeoJson,
+  parseZonesGeoJson,
   planUgaImport,
   UgaImportError,
+  ZONE_CODE,
   type UgaImportPlan,
 } from "@/lib/uga/import";
 
 export type ImportResult =
-  | { ok: true; plan: UgaImportPlan; applied?: number }
-  | { ok: false; error: UgaImportError["code"] | "noFile" | "failed" };
+  | { ok: true; plan: UgaImportPlan; skipped: number; applied?: number }
+  | { ok: false; error: UgaImportError["code"] | "noFile" | "noCodeProperty" | "failed" };
+
+/** Nom de propriété choisi dans le formulaire (vide = non utilisé). */
+const field = (formData: FormData, name: string) => {
+  const v = formData.get(name);
+  return typeof v === "string" && v.trim() ? v.trim().slice(0, 100) : null;
+};
 
 async function readFiles(formData: FormData) {
   const geo = formData.get("geo");
   const list = formData.get("list");
   const hasGeo = geo instanceof File && geo.size > 0;
   const hasList = list instanceof File && list.size > 0;
+  const codeKey = field(formData, "codeKey");
+  if (hasGeo && !codeKey) return { error: "noCodeProperty" as const };
+
+  const zones = hasGeo
+    ? parseZonesGeoJson(await geo.text(), {
+        code: codeKey!,
+        sector: field(formData, "sectorKey"),
+        department: field(formData, "departmentKey"),
+      })
+    : undefined;
+  const listRows = hasList ? await parseUgaExcel(await list.arrayBuffer()) : undefined;
   return {
-    shapes: hasGeo ? parseUgaGeoJson(await geo.text()) : undefined,
-    rows: hasList ? await parseUgaExcel(await list.arrayBuffer()) : undefined,
+    shapes: zones?.shapes,
+    // La liste Excel, si elle est fournie, l'emporte sur les propriétés du GeoJSON.
+    rows: mergeRows(zones?.rows, listRows),
+    skipped: zones?.skipped ?? 0,
+    replace: hasGeo && formData.get("mode") === "replace",
     empty: !hasGeo && !hasList,
   };
 }
 
 /**
- * Import du référentiel UGA. `apply` absent : analyse seule (aperçu des changements) ;
+ * Import du découpage territorial. `apply` absent : analyse seule (aperçu des changements) ;
  * `apply=1` : écriture en base. Les fichiers sont renvoyés à chaque étape (rien n'est stocké entre les deux).
  */
 export async function importUga(formData: FormData): Promise<ImportResult> {
   await requireRole("ADMIN");
   try {
-    const { shapes, rows, empty } = await readFiles(formData);
+    const read = await readFiles(formData);
+    if ("error" in read) return { ok: false, error: read.error! };
+    const { empty, skipped, ...input } = read;
     if (empty) return { ok: false, error: "noFile" };
-    const plan = await planUgaImport(db, { rows, shapes });
-    if (formData.get("apply") !== "1") return { ok: true, plan };
-    const applied = await applyUgaImport(db, { rows, shapes });
+    const plan = await planUgaImport(db, input);
+    if (formData.get("apply") !== "1") return { ok: true, plan, skipped };
+    const applied = await applyUgaImport(db, input);
     revalidatePath("/", "layout");
-    return { ok: true, plan, applied };
+    return { ok: true, plan, skipped, applied };
   } catch (e) {
     return { ok: false, error: e instanceof UgaImportError ? e.code : "failed" };
   }
@@ -51,7 +75,7 @@ export async function importUga(formData: FormData): Promise<ImportResult> {
 const changesSchema = z
   .array(
     z.object({
-      code: z.string().regex(/^[0-9][0-9AB][0-9A-Z]{3}$/),
+      code: z.string().regex(ZONE_CODE),
       sector: z
         .string()
         .trim()
@@ -63,7 +87,7 @@ const changesSchema = z
   .min(1)
   .max(1000);
 
-/** Enregistre les rattachements UGA → secteur modifiés sur la carte. */
+/** Enregistre les rattachements zone → secteur modifiés sur la carte. */
 export async function saveSectorisation(
   input: z.input<typeof changesSchema>,
 ): Promise<{ ok: boolean; saved?: number }> {
