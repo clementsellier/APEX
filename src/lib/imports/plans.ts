@@ -1,4 +1,4 @@
-// Import de plans vides ou préconçus : une ligne par cible (ou une ligne sans PDS pour un plan vide).
+// Import des plans de cycle (vides ou préconçus) : une ligne par cible (ou une ligne sans PDS pour un plan vide).
 // Les plans sont créés « en création » ; un plan existant n'est complété que s'il est encore en création.
 
 import type { Column } from "./table";
@@ -18,6 +18,12 @@ const columns: Column[] = [
     required: true,
     help: "E-mail du délégué (son secteur donne celui du plan).",
     example: "arnaud@apex.local",
+  },
+  {
+    key: "theoreticalCall",
+    headers: ["CALLOBJECTIFTHEORIQUE", "CALL_OBJECTIF_THEORIQUE", "OBJECTIF_THEORIQUE"],
+    help: "Objectif théorique de visites du plan (entier). Une valeur par plan suffit.",
+    example: "450",
   },
   {
     key: "crmId",
@@ -55,15 +61,22 @@ export type PlanItem = {
   ownerId: string;
   name: string;
   territory: string;
+  /** Objectif théorique de visites (callObjectifTheorique) ; null = inchangé. */
+  theoreticalGoalCall: number | null;
   targets: TargetItem[];
 };
 
 export const plansImporter: Importer<PlanItem> = {
   columns,
-  async analyze({ db }, rows) {
+  async analyze({ db, adminId }, rows) {
     const issues: ImportIssue[] = [];
+    // Seuls les cycles du client de l'administrateur sont utilisables.
+    const admin = await db.user.findUnique({ where: { id: adminId }, select: { clientId: true } });
     const [cycles, users, accounts, plans] = await Promise.all([
-      db.cycle.findMany({ select: { id: true, code: true } }),
+      db.cycle.findMany({
+        where: admin?.clientId ? { clientId: admin.clientId } : {},
+        select: { id: true, code: true },
+      }),
       db.user.findMany({
         where: { email: { in: [...new Set(rows.map((r) => r.values.owner?.toLowerCase()))] } },
         select: { id: true, email: true, role: true, team: true, primaryTerritory: true },
@@ -115,8 +128,18 @@ export const plansImporter: Importer<PlanItem> = {
         ownerId: owner.id,
         name: `${cycleCode}-${owner.team ?? "APEX"}-${owner.primaryTerritory}`,
         territory: owner.primaryTerritory,
+        theoreticalGoalCall: null,
         targets: [],
       };
+
+      const theoretical = v.theoreticalCall?.trim();
+      if (theoretical) {
+        if (!INT.test(theoretical)) {
+          err("invalidGoal", theoretical);
+          continue;
+        }
+        plan.theoreticalGoalCall = Number(theoretical);
+      }
 
       if (v.crmId) {
         const account = accountByCrm.get(v.crmId);
@@ -175,6 +198,7 @@ export const plansImporter: Importer<PlanItem> = {
                 status: "IN_CREATION",
                 ownerId: plan.ownerId,
                 cycleId: plan.cycleId,
+                theoreticalGoalCall: plan.theoreticalGoalCall,
                 events: {
                   create: {
                     actorId: adminId,
@@ -186,6 +210,12 @@ export const plansImporter: Importer<PlanItem> = {
               select: { id: true },
             })
           ).id;
+        if (plan.planId && plan.theoreticalGoalCall !== null) {
+          await tx.plan.update({
+            where: { id: planId },
+            data: { theoreticalGoalCall: plan.theoreticalGoalCall },
+          });
+        }
         for (const t of plan.targets) {
           await tx.target.upsert({
             where: { planId_accountId: { planId, accountId: t.accountId } },

@@ -24,3 +24,8 @@ export async function getManagerOptions() {
   });
   return managers.map((m) => ({ id: m.id, name: `${m.firstName} ${m.lastName}`, role: m.role }));
 }
+
+/** Équipes du référentiel, pour les listes de choix. */
+export async function getTeamOptions() {
+  return db.team.findMany({ select: { name: true, bu: true }, orderBy: { name: "asc" } });
+}

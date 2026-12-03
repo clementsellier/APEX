@@ -268,7 +268,9 @@
       "label": "Back office",
       "home": "Home",
       "users": "Users",
+      "teams": "Teams",
       "cycles": "Cycles",
+      "plans": "Cycle plans",
       "map": "Map",
       "data": "Data"
     },
@@ -315,11 +317,13 @@
         "manager": "Manager ({role})",
         "team": "Team",
         "region": "Region",
-        "territory": "Territory"
+        "territory": "Territory",
+        "clientId": "Client ID"
       },
       "hint": {
-        "team": "E.g. FRONCO",
-        "territory": "E.g. S105 — required for a field rep"
+        "team": "List managed in Admin → Teams",
+        "territory": "E.g. S105 — required for a field rep",
+        "clientId": "Client (laboratory) identifier"
       },
       "chooseManager": "Choose…",
       "selfLocked": "You can't change your own role or status.",
@@ -361,12 +365,13 @@
         "selfRole": "You can't remove your own admin role.",
         "selfStatus": "You can't deactivate your own account.",
         "hasActiveReports": "This person manages active users: assign them to another manager first.",
-        "failed": "Saving failed. Try again."
-      }
+        "failed": "Saving failed. Try again.",
+        "unknownTeam": "Unknown team: create it first in Admin → Teams."
+      },
+      "noTeam": "— No team —"
     },
     "cycles": {
       "title": "Cycles",
-      "intro": "Plans belong to a cycle. Two cycles can't overlap.",
       "back": "Back to cycles",
       "period": "Period",
       "plans": "Plans",
@@ -382,7 +387,9 @@
         "code": "Code",
         "label": "Label",
         "startDate": "Start",
-        "endDate": "End"
+        "endDate": "End",
+        "id": "ID",
+        "clientId": "Client"
       },
       "hint": {
         "code": "Format YYC#, e.g. 27C1",
@@ -404,6 +411,56 @@
         "overlap": "Overlaps cycle {cycle}.",
         "hasPlans": "Not possible: plans are attached to this cycle.",
         "failed": "Saving failed. Try again."
+      },
+      "clientScope": "Cycles of client {client}. Cycles created here belong to it."
+    },
+    "teams": {
+      "title": "Teams",
+      "intro": "List of teams offered when creating users. Renaming a team updates its users.",
+      "field": {
+        "name": "Team label",
+        "bu": "BU label"
+      },
+      "hint": {
+        "bu": "E.g. Oncology"
+      },
+      "users": "Users",
+      "create": "Add",
+      "save": "Save",
+      "delete": "Delete",
+      "confirmDelete": "Delete team {name}?",
+      "empty": "No team yet.",
+      "errors": {
+        "required": "The team label is required.",
+        "nameTaken": "This team already exists.",
+        "hasUsers": "Users belong to this team: move them to another team before deleting it.",
+        "failed": "Saving failed."
+      }
+    },
+    "plans": {
+      "title": "Cycle plans",
+      "intro": "Pick a team and a cycle to follow the reps' plans: theoretical call goal (entered here) and sums of the calculated and entered goals on targets.",
+      "team": "Team",
+      "cycle": "Cycle",
+      "chooseTeam": "— Choose a team —",
+      "chooseCycle": "— Choose a cycle —",
+      "choose": "Choose a team and a cycle.",
+      "noTeams": "No team: create one in Admin → Teams.",
+      "noCycles": "No cycle: create one in Admin → Cycles.",
+      "empty": "No plan for team {team} in cycle {cycle}.",
+      "total": "{count, plural, one {Total · # plan} other {Total · # plans}}",
+      "col": {
+        "status": "Status",
+        "user": "Rep",
+        "targets": "Targets",
+        "theoretical": "Theoretical call goal",
+        "calculated": "Calculated",
+        "goal": "Entered"
+      },
+      "channel": {
+        "call": "Calls",
+        "evtAtt": "Events",
+        "aemail": "E-mails"
       }
     },
     "map": {
@@ -536,8 +593,8 @@
           "intro": "Key: e-mail. New accounts have no password: generate one from the user page."
         },
         "plans": {
-          "title": "Empty or pre-built plans",
-          "intro": "One row per target (cycle, rep, HCP, goals); without an HCP, creates an empty plan. Plans are created “in progress”."
+          "title": "Cycle plans",
+          "intro": "One row per target (cycle, rep, HCP, goals); without an HCP, creates an empty plan. Optional callObjectifTheorique column: the plan's theoretical call goal. Plans are created “in creation”."
         }
       },
       "errors": {
@@ -572,7 +629,8 @@
         "ownerWithoutTerritory": "Field rep without territory: {value}.",
         "planLocked": "Plan already sent or approved, not changed: {value}.",
         "invalidGoal": "Invalid goals: {value} (integers 0 to 99).",
-        "outsideTerritory": "HCP outside the rep's territory: {value}."
+        "outsideTerritory": "HCP outside the rep's territory: {value}.",
+        "newTeam": "Team not in the list, it will be created: {value}."
       },
       "export": {
         "title": "Export plans for the CRM",

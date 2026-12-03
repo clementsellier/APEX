@@ -7,7 +7,9 @@ import { useTranslations } from "next-intl";
 const LINKS = [
   { href: "/admin", key: "home" },
   { href: "/admin/users", key: "users" },
+  { href: "/admin/teams", key: "teams" },
   { href: "/admin/cycles", key: "cycles" },
+  { href: "/admin/plans", key: "plans" },
   { href: "/admin/map", key: "map" },
   { href: "/admin/data", key: "data" },
 ] as const;

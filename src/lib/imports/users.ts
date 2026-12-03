@@ -41,7 +41,18 @@ const columns: Column[] = [
     help: "E-mail du manager (manager terrain pour un délégué, manager d'équipe pour un manager terrain).",
     example: "manager@apex.local",
   },
-  { key: "team", headers: ["EQUIPE", "TEAM"], help: "Équipe.", example: "FRONCO" },
+  {
+    key: "team",
+    headers: ["EQUIPE", "TEAM"],
+    help: "Équipe (référentiel Admin → Équipes ; créée si elle n'existe pas).",
+    example: "FRONCO",
+  },
+  {
+    key: "client",
+    headers: ["CLIENT", "ID_CLIENT", "CLIENT_ID"],
+    help: "Identifiant du client (laboratoire). Par défaut : celui de l'administrateur.",
+    example: "LABO1",
+  },
   { key: "region", headers: ["REGION"], help: "Région.", example: "Est" },
   {
     key: "territory",
@@ -95,6 +106,7 @@ export type UserItem = {
     lastName: string;
     role: Role;
     team: string | null;
+    clientId: string | null;
     primaryRegion: string | null;
     primaryTerritory: string | null;
     locale: Locale;
@@ -109,8 +121,10 @@ export const usersImporter: Importer<UserItem> = {
   async analyze({ db, adminId }, rows) {
     const issues: ImportIssue[] = [];
     const existing = await db.user.findMany({
-      select: { id: true, email: true, role: true, status: true },
+      select: { id: true, email: true, role: true, status: true, clientId: true },
     });
+    const teams = new Set((await db.team.findMany({ select: { name: true } })).map((t) => t.name));
+    const newTeams = new Set<string>();
     const dbByEmail = new Map(existing.map((u) => [u.email, u]));
     const admin = existing.find((u) => u.id === adminId);
 
@@ -162,6 +176,10 @@ export const usersImporter: Importer<UserItem> = {
         err("selfChange");
         continue;
       }
+      if (v.team && !teams.has(v.team) && !newTeams.has(v.team)) {
+        newTeams.add(v.team);
+        issues.push({ line, severity: "warning", code: "newTeam", value: v.team });
+      }
       parsed.push({
         line,
         exists: dbByEmail.has(email),
@@ -172,6 +190,7 @@ export const usersImporter: Importer<UserItem> = {
           lastName: v.lastName,
           role,
           team: nil(v.team),
+          clientId: nil(v.client) ?? admin?.clientId ?? null,
           primaryRegion: nil(v.region),
           primaryTerritory: v.territory ? v.territory.toUpperCase() : null,
           locale,
@@ -222,6 +241,10 @@ export const usersImporter: Importer<UserItem> = {
 
   async apply({ db }, items) {
     await db.$transaction(async (tx) => {
+      // Équipes inconnues : ajoutées au référentiel (BU à compléter dans Admin → Équipes).
+      const teams = [...new Set(items.map((i) => i.data.team).filter((t): t is string => !!t))];
+      if (teams.length)
+        await tx.team.createMany({ data: teams.map((name) => ({ name })), skipDuplicates: true });
       for (const item of items) {
         const manager = item.managerEmail
           ? await tx.user.findUnique({ where: { email: item.managerEmail }, select: { id: true } })

@@ -268,7 +268,9 @@
       "label": "Back-office",
       "home": "Accueil",
       "users": "Utilisateurs",
+      "teams": "Équipes",
       "cycles": "Cycles",
+      "plans": "Plans de cycle",
       "map": "Carte",
       "data": "Données"
     },
@@ -315,11 +317,13 @@
         "manager": "Manager ({role})",
         "team": "Équipe",
         "region": "Région",
-        "territory": "Secteur"
+        "territory": "Secteur",
+        "clientId": "ID client"
       },
       "hint": {
-        "team": "Ex. FRONCO",
-        "territory": "Ex. S105 — obligatoire pour un délégué"
+        "team": "Liste gérée dans Admin → Équipes",
+        "territory": "Ex. S105 — obligatoire pour un délégué",
+        "clientId": "Identifiant du client (laboratoire)"
       },
       "chooseManager": "Choisir…",
       "selfLocked": "Vous ne pouvez pas modifier votre propre rôle ni votre statut.",
@@ -361,12 +365,13 @@
         "selfRole": "Vous ne pouvez pas retirer votre propre rôle d'administrateur.",
         "selfStatus": "Vous ne pouvez pas désactiver votre propre compte.",
         "hasActiveReports": "Cette personne encadre des utilisateurs actifs : rattachez-les d'abord à un autre manager.",
-        "failed": "L'enregistrement a échoué. Réessayez."
-      }
+        "failed": "L'enregistrement a échoué. Réessayez.",
+        "unknownTeam": "Équipe inconnue : créez-la d'abord dans Admin → Équipes."
+      },
+      "noTeam": "— Aucune équipe —"
     },
     "cycles": {
       "title": "Cycles",
-      "intro": "Les plans sont rattachés à un cycle. Deux cycles ne peuvent pas se chevaucher.",
       "back": "Retour aux cycles",
       "period": "Période",
       "plans": "Plans",
@@ -382,7 +387,9 @@
         "code": "Code",
         "label": "Libellé",
         "startDate": "Début",
-        "endDate": "Fin"
+        "endDate": "Fin",
+        "id": "ID",
+        "clientId": "Client"
       },
       "hint": {
         "code": "Format AAC#, ex. 27C1",
@@ -404,6 +411,56 @@
         "overlap": "Chevauche le cycle {cycle}.",
         "hasPlans": "Impossible : des plans sont rattachés à ce cycle.",
         "failed": "L'enregistrement a échoué. Réessayez."
+      },
+      "clientScope": "Cycles du client {client}. Les cycles créés ici lui sont rattachés."
+    },
+    "teams": {
+      "title": "Équipes",
+      "intro": "Référentiel des équipes proposé à la création des utilisateurs. Renommer une équipe met à jour ses utilisateurs.",
+      "field": {
+        "name": "Libellé de l'équipe",
+        "bu": "Libellé de la BU"
+      },
+      "hint": {
+        "bu": "Ex. Oncologie"
+      },
+      "users": "Utilisateurs",
+      "create": "Ajouter",
+      "save": "Enregistrer",
+      "delete": "Supprimer",
+      "confirmDelete": "Supprimer l'équipe {name} ?",
+      "empty": "Aucune équipe pour l'instant.",
+      "errors": {
+        "required": "Le libellé de l'équipe est obligatoire.",
+        "nameTaken": "Cette équipe existe déjà.",
+        "hasUsers": "Des utilisateurs sont rattachés à cette équipe : changez-les d'équipe avant de la supprimer.",
+        "failed": "L'enregistrement a échoué."
+      }
+    },
+    "plans": {
+      "title": "Plans de cycle",
+      "intro": "Choisissez une équipe et un cycle pour suivre les plans des délégués : objectif théorique de visites (à saisir ici) et sommes des objectifs calculés et saisis sur les cibles.",
+      "team": "Équipe",
+      "cycle": "Cycle",
+      "chooseTeam": "— Choisir une équipe —",
+      "chooseCycle": "— Choisir un cycle —",
+      "choose": "Choisissez une équipe et un cycle.",
+      "noTeams": "Aucune équipe : créez-en dans Admin → Équipes.",
+      "noCycles": "Aucun cycle : créez-en dans Admin → Cycles.",
+      "empty": "Aucun plan pour l'équipe {team} sur le cycle {cycle}.",
+      "total": "{count, plural, one {Total · # plan} other {Total · # plans}}",
+      "col": {
+        "status": "Statut",
+        "user": "Délégué",
+        "targets": "Cibles",
+        "theoretical": "Objectif théorique visites",
+        "calculated": "Calculé",
+        "goal": "Saisi"
+      },
+      "channel": {
+        "call": "Visites",
+        "evtAtt": "Événements",
+        "aemail": "E-mails"
       }
     },
     "map": {
@@ -536,8 +593,8 @@
           "intro": "Clé : e-mail. Les nouveaux comptes n'ont pas de mot de passe : générez-le depuis la fiche de l'utilisateur."
         },
         "plans": {
-          "title": "Plans vides ou préconçus",
-          "intro": "Une ligne par cible (cycle, délégué, PDS, objectifs) ; sans PDS, crée un plan vide. Les plans sont créés « en création »."
+          "title": "Plans de cycle",
+          "intro": "Une ligne par cible (cycle, délégué, PDS, objectifs) ; sans PDS, crée un plan vide. Colonne facultative callObjectifTheorique : objectif théorique de visites du plan. Les plans sont créés « en création »."
         }
       },
       "errors": {
@@ -572,7 +629,8 @@
         "ownerWithoutTerritory": "Délégué sans secteur : {value}.",
         "planLocked": "Plan déjà envoyé ou validé, non modifié : {value}.",
         "invalidGoal": "Objectifs invalides : {value} (entiers de 0 à 99).",
-        "outsideTerritory": "PDS hors du secteur du délégué : {value}."
+        "outsideTerritory": "PDS hors du secteur du délégué : {value}.",
+        "newTeam": "Équipe absente du référentiel, elle sera créée : {value}."
       },
       "export": {
         "title": "Export des plans pour le CRM",

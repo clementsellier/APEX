@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { requireRole } from "@/lib/dal";
 import { db } from "@/lib/db";
+import { cycleScope } from "@/lib/client-scope";
 import { updateCycle } from "../actions";
 import { CycleForm } from "../cycle-form";
 
@@ -20,14 +21,15 @@ async function EditCycleContent({
 }: {
   params: PageProps<"/admin/cycles/[cycleId]">["params"];
 }) {
-  await requireRole("ADMIN");
+  const admin = await requireRole("ADMIN");
   const { cycleId } = await params;
   const [cycle, t] = await Promise.all([
-    db.cycle.findUnique({
-      where: { id: cycleId },
+    db.cycle.findFirst({
+      where: { id: cycleId, ...cycleScope(admin) },
       select: {
         id: true,
         code: true,
+        clientId: true,
         label: true,
         startDate: true,
         endDate: true,
@@ -47,7 +49,16 @@ async function EditCycleContent({
           ← {t("back")}
         </Link>
         <h1 className="mt-1 font-mono text-2xl font-semibold">{cycle.code}</h1>
-        <p className="text-sm text-foreground/60">{t("usedBy", { count: cycle._count.plans })}</p>
+        <p className="text-sm text-foreground/60">
+          {t("field.id")} <span className="font-mono select-all">{cycle.id}</span>
+          {cycle.clientId && (
+            <>
+              {" "}
+              · {t("field.clientId")} <span className="font-mono">{cycle.clientId}</span>
+            </>
+          )}{" "}
+          · {t("usedBy", { count: cycle._count.plans })}
+        </p>
       </div>
       {cycle._count.plans > 0 && (
         <p className="max-w-3xl rounded-xl bg-amber-500/10 px-4 py-3 text-sm text-amber-900 dark:text-amber-200">

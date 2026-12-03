@@ -10,7 +10,7 @@ import { OverviewFilters } from "./overview-filters";
 
 const PIPELINE: PlanStatus[] = ["IN_CREATION", "IN_VALIDATION", "VALIDATED", "ACTIVE", "COMPLETED"];
 
-const STATUS_STYLE: Record<PlanStatus, string> = {
+export const STATUS_STYLE: Record<PlanStatus, string> = {
   IN_CREATION: "bg-foreground/5 text-foreground/70",
   IN_VALIDATION: "bg-indigo-500/10 text-indigo-700 dark:text-indigo-300",
   VALIDATED: "bg-green-500/10 text-green-700 dark:text-green-300",

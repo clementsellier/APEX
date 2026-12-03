@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { requireRole } from "@/lib/dal";
 import { db } from "@/lib/db";
+import { cycleScope } from "@/lib/client-scope";
 import { createCycle } from "./actions";
 import { CycleForm } from "./cycle-form";
 
@@ -22,13 +23,15 @@ const PHASE_STYLE = {
 };
 
 async function CyclesContent() {
-  await requireRole("ADMIN");
+  const admin = await requireRole("ADMIN");
   const [cycles, t, format] = await Promise.all([
     db.cycle.findMany({
+      where: cycleScope(admin),
       orderBy: { startDate: "desc" },
       select: {
         id: true,
         code: true,
+        clientId: true,
         label: true,
         startDate: true,
         endDate: true,
@@ -48,7 +51,11 @@ async function CyclesContent() {
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="text-2xl font-semibold">{t("title")}</h1>
-        <p className="text-sm text-foreground/60">{t("intro")}</p>
+        {admin.clientId && (
+          <p className="text-sm text-foreground/60">
+            {t("clientScope", { client: admin.clientId })}
+          </p>
+        )}
       </div>
 
       <CycleForm action={createCycle} />
@@ -58,6 +65,7 @@ async function CyclesContent() {
           <thead className="bg-foreground/5 text-foreground/60">
             <tr>
               <th className="px-4 py-3 font-medium">{t("field.code")}</th>
+              <th className="px-4 py-3 font-medium">{t("field.clientId")}</th>
               <th className="px-4 py-3 font-medium">{t("field.label")}</th>
               <th className="px-4 py-3 font-medium">{t("period")}</th>
               <th className="px-4 py-3 font-medium">{t("phase.label")}</th>
@@ -68,7 +76,18 @@ async function CyclesContent() {
           <tbody>
             {cycles.map((c) => (
               <tr key={c.id} className="border-t border-black/5 dark:border-white/10">
-                <td className="px-4 py-3 font-mono font-medium">{c.code}</td>
+                <td className="px-4 py-3 whitespace-nowrap">
+                  <span className="font-mono font-medium">{c.code}</span>
+                  <span
+                    className="ml-2 font-mono text-xs text-foreground/50 select-all"
+                    title={t("field.id")}
+                  >
+                    {c.id}
+                  </span>
+                </td>
+                <td className="px-4 py-3 font-mono text-xs text-foreground/70">
+                  {c.clientId ?? "—"}
+                </td>
                 <td className="px-4 py-3 text-foreground/70">{c.label ?? "—"}</td>
                 <td className="px-4 py-3 whitespace-nowrap">
                   {date(c.startDate)} → {date(c.endDate)}

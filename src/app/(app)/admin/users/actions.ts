@@ -23,6 +23,7 @@ const userSchema = z.object({
   status: z.enum(UserStatus),
   locale: z.enum(Locale),
   team: optionalText,
+  clientId: optionalText,
   primaryRegion: optionalText,
   primaryTerritory: optionalText,
   managerId: optionalText,
@@ -38,6 +39,7 @@ export type UserError =
   | "territoryRequired"
   | "managerRequired"
   | "managerInvalid"
+  | "unknownTeam"
   | "selfRole"
   | "selfStatus"
   | "hasActiveReports"
@@ -74,6 +76,12 @@ async function checkRules(
   adminId: string,
 ): Promise<Partial<Record<UserField | "form", UserError>>> {
   const errors: Partial<Record<UserField | "form", UserError>> = {};
+
+  if (
+    data.team &&
+    !(await db.team.findUnique({ where: { name: data.team }, select: { name: true } }))
+  )
+    errors.team = "unknownTeam";
 
   if (data.role === "FIELD_USER" && !data.primaryTerritory)
     errors.primaryTerritory = "territoryRequired";
