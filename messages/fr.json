@@ -441,31 +441,61 @@
         "failed": "L'enregistrement a échoué."
       },
       "import": {
-        "title": "Importer le référentiel",
-        "intro": "Contours (GeoJSON IQVIA) et/ou liste des UGA avec leur secteur (Excel). Analysez d'abord : rien n'est modifié avant de cliquer sur « Importer ».",
-        "geo": "Contours des UGA",
-        "geoHint": "GeoJSON avec une propriété « UGA » par zone",
-        "list": "Liste des UGA",
-        "listHint": "Excel avec les colonnes UGA, Département, SECTEUR",
+        "title": "Importer le découpage territorial",
+        "intro": "Contours des zones (GeoJSON) et/ou liste des zones avec leur secteur (Excel). Chaque client peut charger son propre découpage : UGA IQVIA, bricks, codes postaux, zones maison… Analysez d'abord : rien n'est modifié avant de cliquer sur « Importer ».",
+        "geo": "Contours des zones",
+        "geoHint": "GeoJSON en coordonnées GPS (WGS84), une entité par zone. 25 Mo maximum.",
+        "list": "Liste des zones (facultatif)",
+        "listHint": "Excel : colonne UGA, Brick, Zone ou Code, et si besoin Département et Secteur. Elle l'emporte sur le GeoJSON.",
+        "mapping": "Propriétés à utiliser",
+        "detected": "{count, plural, one {# zone détectée} other {# zones détectées}}",
+        "choose": "— Choisir —",
+        "none": "— Aucune —",
+        "examples": "Ex. : {values}",
+        "fields": {
+          "code": "Code de la zone",
+          "sector": "Secteur",
+          "department": "Département"
+        },
+        "fieldHints": {
+          "code": "Identifiant unique, repris dans l'import des PDS",
+          "sector": "Sinon : sectorisation actuelle conservée",
+          "department": "Facultatif"
+        },
+        "mode": "Zones déjà en base",
+        "modes": {
+          "merge": "Compléter le découpage actuel",
+          "replace": "Remplacer le découpage actuel"
+        },
+        "modeHints": {
+          "merge": "Les zones du fichier sont ajoutées ou mises à jour ; les autres sont gardées.",
+          "replace": "Les zones absentes du fichier sont supprimées, sauf celles encore rattachées à des PDS."
+        },
         "analyze": "Analyser",
         "analyzing": "Analyse…",
         "apply": "Importer",
         "importing": "Import…",
         "preview": "Aperçu de l'import",
-        "applied": "Import terminé : {count} UGA mises à jour.",
-        "total": "{count} UGA au total après import",
-        "shapes": "{count} contours (simplifiés pour l'affichage)",
-        "created": "{count, plural, =0 {aucune nouvelle UGA} one {# nouvelle UGA} other {# nouvelles UGA}}",
-        "moved": "{count, plural, =0 {aucun changement de secteur} one {# UGA change de secteur} other {# UGA changent de secteur}}",
-        "withoutShape": "{count} UGA de la liste sans contour : {codes}…",
+        "applied": "Import terminé : {count, plural, one {# zone mise à jour} other {# zones mises à jour}}.",
+        "total": "{count, plural, one {# zone} other {# zones}} au total après import",
+        "shapes": "{count, plural, one {# contour} other {# contours}} (simplifiés pour l'affichage)",
+        "skipped": "{count, plural, one {# entité ignorée} other {# entités ignorées}} (code vide ou invalide, ou géométrie autre qu'un polygone)",
+        "created": "{count, plural, =0 {aucune nouvelle zone} one {# nouvelle zone} other {# nouvelles zones}}",
+        "moved": "{count, plural, =0 {aucun changement de secteur} one {# zone change de secteur} other {# zones changent de secteur}}",
+        "removed": "{count, plural, =0 {aucune zone supprimée} one {# zone supprimée} other {# zones supprimées}}",
+        "withoutShape": "{count, plural, one {# zone} other {# zones}} de la liste sans contour : {codes}…",
         "sectors": "Secteurs :",
-        "movedWithPlans": "Ces UGA changent de secteur alors que des plans y ciblent des PDS : {codes}",
+        "movedWithPlans": "Ces zones changent de secteur alors que des plans y ciblent des PDS : {codes}",
+        "kept": "{count, plural, one {# zone absente du fichier est gardée} other {# zones absentes du fichier sont gardées}}, sans contour, car des PDS y sont rattachés : {codes}… Réimportez les PDS avec les nouveaux codes, puis relancez cet import.",
         "errors": {
           "noFile": "Choisissez au moins un fichier.",
-          "geoInvalid": "Le fichier de contours n'est pas un GeoJSON valide.",
-          "geoNoCode": "Aucune zone du GeoJSON n'a de propriété « UGA ».",
+          "noCodeProperty": "Choisissez la propriété qui contient le code de la zone.",
+          "geoInvalid": "Le fichier de contours n'est pas un GeoJSON valide (FeatureCollection attendue).",
+          "geoNoCode": "Aucune zone n'a de valeur pour la propriété choisie comme code.",
+          "geoProjection": "Les coordonnées ne sont pas en GPS (WGS84) : réexportez le fichier en EPSG:4326 (par ex. depuis QGIS).",
+          "geoNoPolygon": "Aucune zone exploitable : il faut des polygones avec un code valide (lettres, chiffres, _ - .).",
           "excelInvalid": "Le fichier Excel est illisible.",
-          "excelNoColumns": "Colonne « UGA » introuvable dans le premier onglet.",
+          "excelNoColumns": "Colonne du code (UGA, Brick, Zone ou Code) introuvable dans le premier onglet.",
           "failed": "L'import a échoué."
         }
       }

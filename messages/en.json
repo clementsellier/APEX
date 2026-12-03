@@ -441,31 +441,61 @@
         "failed": "Saving failed."
       },
       "import": {
-        "title": "Import the referential",
-        "intro": "Boundaries (IQVIA GeoJSON) and/or the UGA list with their territory (Excel). Analyze first: nothing changes until you click “Import”.",
-        "geo": "UGA boundaries",
-        "geoHint": "GeoJSON with a “UGA” property per zone",
-        "list": "UGA list",
-        "listHint": "Excel with UGA, Département, SECTEUR columns",
+        "title": "Import the territory breakdown",
+        "intro": "Zone outlines (GeoJSON) and/or a list of zones with their territory (Excel). Each client can load their own breakdown: IQVIA UGAs, bricks, postcodes, custom zones… Analyze first: nothing changes until you click “Import”.",
+        "geo": "Zone outlines",
+        "geoHint": "GeoJSON in GPS coordinates (WGS84), one feature per zone. 25 MB max.",
+        "list": "Zone list (optional)",
+        "listHint": "Excel: a UGA, Brick, Zone or Code column, plus Département and Secteur if needed. It overrides the GeoJSON.",
+        "mapping": "Properties to use",
+        "detected": "{count, plural, one {# zone found} other {# zones found}}",
+        "choose": "— Choose —",
+        "none": "— None —",
+        "examples": "E.g. {values}",
+        "fields": {
+          "code": "Zone code",
+          "sector": "Territory",
+          "department": "Department"
+        },
+        "fieldHints": {
+          "code": "Unique identifier, used when importing HCPs",
+          "sector": "Otherwise the current assignment is kept",
+          "department": "Optional"
+        },
+        "mode": "Zones already stored",
+        "modes": {
+          "merge": "Add to the current breakdown",
+          "replace": "Replace the current breakdown"
+        },
+        "modeHints": {
+          "merge": "Zones in the file are added or updated; the others are kept.",
+          "replace": "Zones missing from the file are deleted, except those still linked to HCPs."
+        },
         "analyze": "Analyze",
         "analyzing": "Analyzing…",
         "apply": "Import",
         "importing": "Importing…",
         "preview": "Import preview",
-        "applied": "Import done: {count} UGAs updated.",
-        "total": "{count} UGAs in total after import",
-        "shapes": "{count} boundaries (simplified for display)",
-        "created": "{count, plural, =0 {no new UGA} one {# new UGA} other {# new UGAs}}",
-        "moved": "{count, plural, =0 {no territory change} one {# UGA changes territory} other {# UGAs change territory}}",
-        "withoutShape": "{count} UGAs in the list have no boundary: {codes}…",
+        "applied": "Import done: {count, plural, one {# zone updated} other {# zones updated}}.",
+        "total": "{count, plural, one {# zone} other {# zones}} in total after import",
+        "shapes": "{count, plural, one {# outline} other {# outlines}} (simplified for display)",
+        "skipped": "{count, plural, one {# feature skipped} other {# features skipped}} (empty or invalid code, or not a polygon)",
+        "created": "{count, plural, =0 {no new zone} one {# new zone} other {# new zones}}",
+        "moved": "{count, plural, =0 {no territory change} one {# zone changes territory} other {# zones change territory}}",
+        "removed": "{count, plural, =0 {no zone deleted} one {# zone deleted} other {# zones deleted}}",
+        "withoutShape": "{count, plural, one {# zone} other {# zones}} in the list without an outline: {codes}…",
         "sectors": "Territories:",
-        "movedWithPlans": "These UGAs change territory while plans target HCPs there: {codes}",
+        "movedWithPlans": "These zones change territory while plans target HCPs in them: {codes}",
+        "kept": "{count, plural, one {# zone missing from the file is kept} other {# zones missing from the file are kept}}, without an outline, because HCPs are linked to them: {codes}… Re-import the HCPs with the new codes, then run this import again.",
         "errors": {
           "noFile": "Choose at least one file.",
-          "geoInvalid": "The boundary file isn't valid GeoJSON.",
-          "geoNoCode": "No GeoJSON zone has a “UGA” property.",
-          "excelInvalid": "The Excel file can't be read.",
-          "excelNoColumns": "“UGA” column not found in the first sheet.",
+          "noCodeProperty": "Choose the property that holds the zone code.",
+          "geoInvalid": "The outline file is not a valid GeoJSON (a FeatureCollection is expected).",
+          "geoNoCode": "No zone has a value for the property chosen as code.",
+          "geoProjection": "Coordinates are not GPS (WGS84): re-export the file as EPSG:4326 (e.g. from QGIS).",
+          "geoNoPolygon": "No usable zone: polygons with a valid code (letters, digits, _ - .) are required.",
+          "excelInvalid": "The Excel file cannot be read.",
+          "excelNoColumns": "Code column (UGA, Brick, Zone or Code) not found in the first sheet.",
           "failed": "The import failed."
         }
       }
