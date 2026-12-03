@@ -59,3 +59,6 @@ next-env.d.ts
 
 # Certificats de connexion (ex. Supabase)
 /certs/
+
+# Fichiers de démo générés (données PDS)
+/demo-data/

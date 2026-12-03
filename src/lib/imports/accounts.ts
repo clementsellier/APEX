@@ -1,5 +1,6 @@
 // Import des PDS (comptes) : clé = identifiant CRM. Réimporter un fichier met les comptes à jour.
 
+import { randomUUID } from "node:crypto";
 import type { AccountType } from "../../generated/prisma/enums";
 import type { Column } from "./table";
 import { preview, type ImportIssue, type Importer } from "./types";
@@ -99,6 +100,9 @@ export type AccountItem = {
   } | null;
 };
 
+/** PDS écrits par transaction (une requête de quelques centaines de lignes reste légère). */
+const BATCH = 500;
+
 const nil = (v: string | undefined) => (v ? v : null);
 const number = (v: string | undefined) => (v ? Number(v.replace(",", ".")) : null);
 
@@ -191,24 +195,41 @@ export const accountsImporter: Importer<AccountItem> = {
     return { preview: preview(rows.length, items, issues), items };
   },
 
+  // Écriture par lots : 3 requêtes par lot au lieu de 3 par PDS (la base est souvent distante,
+  // chaque aller-retour coûte des dizaines de ms).
   async apply({ db }, items) {
-    for (let i = 0; i < items.length; i += 100) {
+    for (let i = 0; i < items.length; i += BATCH) {
+      const batch = items.slice(i, i + BATCH);
+      const col = <K extends keyof AccountItem["data"]>(key: K) => batch.map((it) => it.data[key]);
       await db.$transaction(async (tx) => {
-        for (const item of items.slice(i, i + 100)) {
-          const account = await tx.account.upsert({
-            where: { crmId: item.crmId },
-            create: { crmId: item.crmId, ...item.data },
-            update: item.data,
-            select: { id: true },
-          });
-          if (item.address) {
-            // L'adresse principale est remplacée ; les adresses secondaires sont conservées.
-            await tx.address.deleteMany({ where: { accountId: account.id, isPrimary: true } });
-            await tx.address.create({
-              data: { accountId: account.id, isPrimary: true, ...item.address },
-            });
-          }
-        }
+        // Création ou mise à jour des comptes en une requête ; l'id n'est utilisé qu'à la création.
+        const accounts = await tx.$queryRaw<{ id: string; crmId: string }[]>`
+          INSERT INTO "Account"
+            ("id", "crmId", "type", "title", "firstName", "lastName", "name", "specialty", "workplace", "brickCode")
+          SELECT v.id, v."crmId", v.type::"AccountType", v.title, v."firstName", v."lastName",
+                 v.name, v.specialty, v.workplace, v."brickCode"
+          FROM unnest(
+            ${batch.map(() => randomUUID())}::text[], ${batch.map((it) => it.crmId)}::text[],
+            ${col("type")}::text[], ${col("title")}::text[], ${col("firstName")}::text[],
+            ${col("lastName")}::text[], ${col("name")}::text[], ${col("specialty")}::text[],
+            ${col("workplace")}::text[], ${col("brickCode")}::text[]
+          ) AS v(id, "crmId", type, title, "firstName", "lastName", name, specialty, workplace, "brickCode")
+          ON CONFLICT ("crmId") DO UPDATE SET
+            "type" = EXCLUDED."type", "title" = EXCLUDED."title",
+            "firstName" = EXCLUDED."firstName", "lastName" = EXCLUDED."lastName",
+            "name" = EXCLUDED."name", "specialty" = EXCLUDED."specialty",
+            "workplace" = EXCLUDED."workplace", "brickCode" = EXCLUDED."brickCode"
+          RETURNING "id", "crmId"`;
+        const idOf = new Map(accounts.map((a) => [a.crmId, a.id]));
+
+        // L'adresse principale est remplacée ; les adresses secondaires sont conservées.
+        const withAddress = batch.filter((it) => it.address);
+        if (!withAddress.length) return;
+        const ids = withAddress.map((it) => idOf.get(it.crmId)!);
+        await tx.address.deleteMany({ where: { accountId: { in: ids }, isPrimary: true } });
+        await tx.address.createMany({
+          data: withAddress.map((it, k) => ({ accountId: ids[k], isPrimary: true, ...it.address! })),
+        });
       });
     }
     return items.length;
