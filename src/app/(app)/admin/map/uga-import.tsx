@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { importUga, type ImportResult } from "./actions";
+import { ZoneList } from "./zone-list";
 
 type Property = { name: string; distinct: number; examples: string[] };
 type Detected = { features: number; properties: Property[] };
@@ -104,6 +105,7 @@ export function UgaImport() {
   }
 
   const plan = result?.ok ? result.plan : null;
+  const withPlans = new Set(plan?.movedWithPlans);
   const applied = result?.ok && result.applied !== undefined;
   const update = (key: keyof Mapping) => (e: React.ChangeEvent<HTMLSelectElement>) => {
     setResult(null);
@@ -236,40 +238,70 @@ export function UgaImport() {
             <li>{t("total", { count: plan.total })}</li>
             {plan.shapes > 0 && <li>{t("shapes", { count: plan.shapes })}</li>}
             {result.skipped > 0 && <li>{t("skipped", { count: result.skipped })}</li>}
-            <li>{t("created", { count: plan.created.length })}</li>
-            <li>{t("moved", { count: plan.moved.length })}</li>
-            {mode === "replace" && <li>{t("removed", { count: plan.removed.length })}</li>}
+            <ZoneList
+              summary={t("created", { count: plan.created.length })}
+              columns={[t("zoneList.zone")]}
+              rows={plan.created.map((c) => [c])}
+              filename="zones-nouvelles.csv"
+            />
+            <ZoneList
+              summary={t("moved", { count: plan.moved.length })}
+              columns={[t("zoneList.zone"), t("zoneList.from"), t("zoneList.to"), t("zoneList.plans")]}
+              // Les zones ciblées par des plans d'abord : ce sont celles à vérifier.
+              rows={plan.moved
+                .map((m) => [m.code, m.from, m.to, withPlans.has(m.code) ? "⚠" : ""])
+                .sort((a, b) => (b[3] ? 1 : 0) - (a[3] ? 1 : 0))}
+              filename="zones-changement-secteur.csv"
+            />
+            {mode === "replace" && (
+              <ZoneList
+                summary={t("removed", { count: plan.removed.length })}
+                columns={[t("zoneList.zone")]}
+                rows={plan.removed.map((c) => [c])}
+                filename="zones-supprimees.csv"
+              />
+            )}
             {plan.withoutShape.length > 0 && (
-              <li>
-                {t("withoutShape", {
-                  count: plan.withoutShape.length,
-                  codes: plan.withoutShape.slice(0, 8).join(", "),
-                })}
-              </li>
+              <ZoneList
+                summary={t("withoutShape", { count: plan.withoutShape.length })}
+                columns={[t("zoneList.zone")]}
+                rows={plan.withoutShape.map((c) => [c])}
+                filename="zones-sans-contour.csv"
+              />
             )}
             {plan.sectors.length > 0 && (
-              <li>
-                {t("sectors")} {plan.sectors.map((s) => `${s.code} (${s.count})`).join(" · ")}
+              <ZoneList
+                summary={t("sectors", { count: plan.sectors.length })}
+                columns={[t("zoneList.sector"), t("zoneList.zones")]}
+                rows={plan.sectors.map((s) => [s.code, s.count])}
+                filename="secteurs.csv"
+              />
+            )}
+            {plan.movedWithPlans.length > 0 && (
+              <li className="mt-1 text-amber-800 dark:text-amber-300">
+                ⚠ {t("movedWithPlans", { count: plan.movedWithPlans.length })}
               </li>
             )}
+            {plan.kept.length > 0 && (
+              <ZoneList
+                warn
+                summary={
+                  <>
+                    ⚠{" "}
+                    {t("kept", {
+                      count: plan.kept.length,
+                      accounts: plan.kept.reduce((s, k) => s + k.accounts, 0),
+                    })}
+                  </>
+                }
+                columns={[t("zoneList.zone"), t("zoneList.accounts")]}
+                rows={[...plan.kept]
+                  .sort((a, b) => b.accounts - a.accounts)
+                  .map((k) => [k.code, k.accounts])}
+                filename="zones-gardees-sans-contour.csv"
+              />
+            )}
           </ul>
-          {plan.movedWithPlans.length > 0 && (
-            <p className="mt-2 text-amber-800 dark:text-amber-300">
-              ⚠ {t("movedWithPlans", { codes: plan.movedWithPlans.join(", ") })}
-            </p>
-          )}
-          {plan.kept.length > 0 && (
-            <p className="mt-2 text-amber-800 dark:text-amber-300">
-              ⚠{" "}
-              {t("kept", {
-                count: plan.kept.length,
-                codes: plan.kept
-                  .slice(0, 8)
-                  .map((k) => k.code)
-                  .join(", "),
-              })}
-            </p>
-          )}
         </div>
       )}
 
