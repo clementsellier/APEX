@@ -10,6 +10,7 @@ import { TempPassword } from "./temp-password";
 
 export type UserValues = Record<UserField, string>;
 export type ManagerOption = { id: string; name: string; role: Role };
+export type TeamOption = { name: string; bu: string | null };
 
 const EMPTY: UserValues = {
   firstName: "",
@@ -19,6 +20,7 @@ const EMPTY: UserValues = {
   status: "ACTIVE",
   locale: "fr",
   team: "",
+  clientId: "",
   primaryRegion: "",
   primaryTerritory: "",
   managerId: "",
@@ -30,12 +32,18 @@ const EMPTY: UserValues = {
 export function UserForm({
   action,
   initial,
+  defaults,
   managers,
+  teams,
   isSelf = false,
 }: {
   action: (prev: UserFormState, formData: FormData) => Promise<UserFormState>;
   initial?: UserValues;
+  /** Valeurs proposées à la création (ex. client de l'administrateur). */
+  defaults?: Partial<UserValues>;
   managers: ManagerOption[];
+  /** Équipes du référentiel (Admin → Équipes). */
+  teams: TeamOption[];
   /** L'administrateur modifie son propre compte : rôle et statut verrouillés. */
   isSelf?: boolean;
 }) {
@@ -68,7 +76,7 @@ export function UserForm({
     );
   }
 
-  const values = { ...EMPTY, ...initial, ...(!state.ok ? state.values : undefined) };
+  const values = { ...EMPTY, ...defaults, ...initial, ...(!state.ok ? state.values : undefined) };
   const errors = !state.ok ? (state.errors ?? {}) : {};
   const managerRole = MANAGER_ROLE[role];
   const managerChoices = managers.filter((m) => m.role === managerRole);
@@ -167,8 +175,19 @@ export function UserForm({
 
       <fieldset className="grid gap-4 sm:grid-cols-3">
         <legend className="mb-2 font-medium">{t("section.organisation")}</legend>
-        <Field label={t("field.team")} hint={t("hint.team")}>
-          <input name="team" defaultValue={values.team} className={INPUT} />
+        <Field label={t("field.team")} error={err("team")} hint={t("hint.team")}>
+          <select key={values.team} name="team" defaultValue={values.team} className={INPUT}>
+            <option value="">{t("noTeam")}</option>
+            {/* Équipe saisie avant le référentiel : gardée pour ne pas la perdre à l'enregistrement. */}
+            {values.team && !teams.some((tm) => tm.name === values.team) && (
+              <option value={values.team}>{values.team}</option>
+            )}
+            {teams.map((tm) => (
+              <option key={tm.name} value={tm.name}>
+                {tm.bu ? `${tm.name} · ${tm.bu}` : tm.name}
+              </option>
+            ))}
+          </select>
         </Field>
         <Field label={t("field.region")}>
           <input name="primaryRegion" defaultValue={values.primaryRegion} className={INPUT} />
@@ -179,6 +198,9 @@ export function UserForm({
           hint={t("hint.territory")}
         >
           <input name="primaryTerritory" defaultValue={values.primaryTerritory} className={INPUT} />
+        </Field>
+        <Field label={t("field.clientId")} hint={t("hint.clientId")}>
+          <input name="clientId" defaultValue={values.clientId} className={`${INPUT} font-mono`} />
         </Field>
       </fieldset>
 

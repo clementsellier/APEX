@@ -2,6 +2,7 @@ import ExcelJS from "exceljs";
 import type { NextRequest } from "next/server";
 import { requireRole } from "@/lib/dal";
 import { db } from "@/lib/db";
+import { cycleScope } from "@/lib/client-scope";
 import { styleSheet, xlsxResponse } from "@/lib/imports/xlsx";
 import { VALIDATED_STATUSES } from "@/lib/plans-overview";
 import type { Prisma } from "@/generated/prisma/client";
@@ -9,12 +10,12 @@ import type { Prisma } from "@/generated/prisma/client";
 // Export des plans pour le CRM : une ligne par cible, avec les identifiants CRM.
 // Paramètres : ?cycle=26C2 (facultatif), ?status=all pour inclure les plans non validés.
 export async function GET(req: NextRequest) {
-  await requireRole("ADMIN");
+  const admin = await requireRole("ADMIN");
   const cycle = req.nextUrl.searchParams.get("cycle")?.toUpperCase() || null;
   const all = req.nextUrl.searchParams.get("status") === "all";
 
   const where: Prisma.PlanWhereInput = {
-    ...(cycle && { cycle: { code: cycle } }),
+    cycle: { ...cycleScope(admin), ...(cycle && { code: cycle }) },
     ...(!all && { status: { in: VALIDATED_STATUSES } }),
   };
   const plans = await db.plan.findMany({
@@ -25,6 +26,7 @@ export async function GET(req: NextRequest) {
       crmId: true,
       status: true,
       territory: true,
+      theoreticalGoalCall: true,
       cycle: { select: { code: true } },
       owner: { select: { email: true, crmId: true, firstName: true, lastName: true } },
       events: {
@@ -55,6 +57,7 @@ export async function GET(req: NextRequest) {
     "CYCLE",
     "STATUT",
     "SECTEUR",
+    "CALL_OBJECTIF_THEORIQUE",
     "DELEGUE",
     "DELEGUE_EMAIL",
     "DELEGUE_CRM_ID",
@@ -78,6 +81,7 @@ export async function GET(req: NextRequest) {
         p.cycle.code,
         p.status,
         p.territory,
+        p.theoreticalGoalCall ?? "",
         `${p.owner.firstName} ${p.owner.lastName}`,
         p.owner.email,
         p.owner.crmId ?? "",
@@ -94,7 +98,7 @@ export async function GET(req: NextRequest) {
       ]);
     }
   }
-  sheet.getColumn(17).numFmt = "dd/mm/yyyy hh:mm";
+  sheet.getColumn(18).numFmt = "dd/mm/yyyy hh:mm";
   styleSheet(sheet);
 
   const date = new Date().toISOString().slice(0, 10);

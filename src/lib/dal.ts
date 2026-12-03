@@ -15,6 +15,8 @@ export type CurrentUser = {
   name: string;
   firstName: string;
   role: Role;
+  /** Client (laboratoire) du compte : limite les cycles visibles par un administrateur. */
+  clientId: string | null;
 };
 
 /** Route qui détruit la session puis renvoie vers /login. */
@@ -32,7 +34,14 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser> => {
 
   const user = await db.user.findUnique({
     where: { id: session.user.id },
-    select: { id: true, firstName: true, lastName: true, role: true, status: true },
+    select: {
+      id: true,
+      firstName: true,
+      lastName: true,
+      role: true,
+      status: true,
+      clientId: true,
+    },
   });
   if (!user || user.status !== "ACTIVE") redirect(SESSION_ENDED_PATH);
 
@@ -41,6 +50,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser> => {
     name: `${user.firstName} ${user.lastName}`,
     firstName: user.firstName,
     role: user.role,
+    clientId: user.clientId,
   };
 });
 

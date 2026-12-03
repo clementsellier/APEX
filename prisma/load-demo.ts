@@ -142,6 +142,13 @@ async function main() {
   const ordered = [...users].sort(
     (a, b) => Number(a.user_type === "FIELD_USER") - Number(b.user_type === "FIELD_USER"),
   );
+  // Référentiel des équipes : celles du fichier, avant les utilisateurs qui y sont rattachés.
+  await db.team.createMany({
+    data: [...new Set([TEAM, ...users.map((u) => u.team).filter(Boolean)])].map((name) => ({
+      name,
+    })),
+    skipDuplicates: true,
+  });
   for (const u of ordered) {
     const manager = u.user_type !== "FIELD_USER";
     const role: Role = manager ? "FIELD_MANAGER" : "FIELD_USER";

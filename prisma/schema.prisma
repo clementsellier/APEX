@@ -17,11 +17,11 @@ datasource db {
 // le rôle distingue les profils, `managerId` porte la hiérarchie.
 
 enum Role {
-  FIELD_USER    // délégué terrain
+  FIELD_USER // délégué terrain
   FIELD_MANAGER // manager terrain : valide les plans
-  TEAM_MANAGER  // manager d'équipe : stats de son équipe
-  HQ_USER       // siège : lecture de tous les plans
-  ADMIN         // gestionnaire de l'application (back-office)
+  TEAM_MANAGER // manager d'équipe : stats de son équipe
+  HQ_USER // siège : lecture de tous les plans
+  ADMIN // gestionnaire de l'application (back-office)
 }
 
 enum UserStatus {
@@ -44,9 +44,12 @@ model User {
   role             Role
   status           UserStatus @default(ACTIVE)
   locale           Locale     @default(fr)
-  team             String?    // ex. "FRONCO"
+  // Client (laboratoire) auquel appartient le compte : un administrateur ne voit que ses cycles.
+  clientId         String?
+  team             String? // libellé de l'équipe, ex. "FRONCO" (référentiel Team)
+  teamRef          Team?      @relation(fields: [team], references: [name], onUpdate: Cascade)
   primaryRegion    String?
-  primaryTerritory String?    // ex. "S105"
+  primaryTerritory String? // ex. "S105"
   lastLoginAt      DateTime?
   lastLoginSuccess Boolean?
 
@@ -62,31 +65,43 @@ model User {
   updatedAt DateTime @updatedAt
 }
 
+// Équipes proposées à la création d'un utilisateur : libellé de l'équipe et de sa BU.
+model Team {
+  name  String  @id // libellé de l'équipe, ex. "FRONCO"
+  bu    String? // libellé de la business unit, ex. "Oncologie"
+  users User[]
+}
+
 // ─── Cycles et plans ─────────────────────────────────────────────────────────
 
 model Cycle {
   id        String   @id @default(cuid())
   code      String   @unique // ex. "26C2" = 2026, cycle 2
+  clientId  String? // client propriétaire du cycle (repris de l'administrateur qui le crée)
   label     String?
   startDate DateTime @db.Date
   endDate   DateTime @db.Date
   plans     Plan[]
+
+  @@index([clientId])
 }
 
 enum PlanStatus {
-  IN_CREATION   // en cours de construction par le délégué
+  IN_CREATION // en cours de construction par le délégué
   IN_VALIDATION // envoyé au manager terrain
-  VALIDATED     // validé, pas encore démarré
-  ACTIVE        // plan du cycle en cours
-  COMPLETED     // cycle terminé
+  VALIDATED // validé, pas encore démarré
+  ACTIVE // plan du cycle en cours
+  COMPLETED // cycle terminé
 }
 
 model Plan {
-  id        String     @id @default(cuid())
-  crmId     String?    @unique
-  name      String     @unique // ex. "26C2-FRONCO-S105"
-  territory String
-  status    PlanStatus @default(IN_CREATION)
+  id                  String     @id @default(cuid())
+  crmId               String?    @unique
+  name                String     @unique // ex. "26C2-FRONCO-S105"
+  territory           String
+  status              PlanStatus @default(IN_CREATION)
+  // Objectif théorique de visites du plan (callObjectifTheorique), saisi par l'administrateur.
+  theoreticalGoalCall Int?
 
   ownerId String
   owner   User   @relation("PlanOwner", fields: [ownerId], references: [id])
@@ -170,27 +185,27 @@ model TargetProduct {
 // ─── Comptes (PDS) ───────────────────────────────────────────────────────────
 
 enum AccountType {
-  HCP      // professionnel de santé (médecin…)
+  HCP // professionnel de santé (médecin…)
   PHARMACY
 }
 
 model Account {
-  id          String      @id @default(cuid())
-  crmId       String?     @unique
-  type        AccountType
-  title       String?     // "Dr", "Pr"
-  firstName   String?
-  lastName    String?
-  name        String      // nom affiché (pharmacie ou "Dr Aline VALOT")
-  specialty   String?     // "Cardiologue", "MG"…
-  workplace   String?     // "CH Besançon"
-  brickCode   String?
-  brick       Brick?      @relation(fields: [brickCode], references: [code])
+  id        String      @id @default(cuid())
+  crmId     String?     @unique
+  type      AccountType
+  title     String? // "Dr", "Pr"
+  firstName String?
+  lastName  String?
+  name      String // nom affiché (pharmacie ou "Dr Aline VALOT")
+  specialty String? // "Cardiologue", "MG"…
+  workplace String? // "CH Besançon"
+  brickCode String?
+  brick     Brick?      @relation(fields: [brickCode], references: [code])
 
-  addresses   Address[]
-  qualifs     AccountQualif[]
-  targets     Target[]
-  activities  Activity[]
+  addresses  Address[]
+  qualifs    AccountQualif[]
+  targets    Target[]
+  activities Activity[]
 
   @@index([brickCode])
 }
@@ -203,7 +218,7 @@ model Address {
   postalCode String?
   city       String?
   isPrimary  Boolean @default(true)
-  latitude   Float?  // géolocalisation (carte, fonctionnalité secondaire)
+  latitude   Float? // géolocalisation (carte, fonctionnalité secondaire)
   longitude  Float?
 }
 
@@ -225,8 +240,8 @@ model AccountQualif {
 // Brick = UGA IQVIA (unité géographique d'analyse), ex. "25BES".
 model Brick {
   code       String     @id // ex. "25BES"
-  territory  String?    // secteur auquel l'UGA est rattachée, ex. "S105" (null = non sectorisée)
-  department String?    // ex. "25"
+  territory  String? // secteur auquel l'UGA est rattachée, ex. "S105" (null = non sectorisée)
+  department String? // ex. "25"
   // Contour simplifié (géométrie GeoJSON en WGS84), importé depuis le fichier IQVIA.
   shape      Json?
   accounts   Account[]

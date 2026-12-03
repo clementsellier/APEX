@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { requireRole } from "@/lib/dal";
-import { getManagerOptions } from "@/lib/admin-users";
+import { getManagerOptions, getTeamOptions } from "@/lib/admin-users";
 import { createUser } from "../actions";
 import { UserForm } from "../user-form";
 
@@ -15,8 +15,12 @@ export default function NewUserPage() {
 }
 
 async function NewUserContent() {
-  await requireRole("ADMIN");
-  const [managers, t] = await Promise.all([getManagerOptions(), getTranslations("Admin.users")]);
+  const admin = await requireRole("ADMIN");
+  const [managers, teams, t] = await Promise.all([
+    getManagerOptions(),
+    getTeamOptions(),
+    getTranslations("Admin.users"),
+  ]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -26,7 +30,13 @@ async function NewUserContent() {
         </Link>
         <h1 className="mt-1 text-2xl font-semibold">{t("new")}</h1>
       </div>
-      <UserForm action={createUser} managers={managers} />
+      {/* Nouveau compte rattaché par défaut au client de l'administrateur. */}
+      <UserForm
+        action={createUser}
+        managers={managers}
+        teams={teams}
+        defaults={admin.clientId ? { clientId: admin.clientId } : undefined}
+      />
     </div>
   );
 }

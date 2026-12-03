@@ -44,6 +44,8 @@ async function main() {
   await db.cycle.deleteMany();
   await db.user.updateMany({ data: { managerId: null } });
   await db.user.deleteMany();
+  await db.team.deleteMany();
+  await db.team.create({ data: { name: "FRONCO", bu: "Oncologie" } });
 
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
   const base = { passwordHash, team: "FRONCO", primaryRegion: "Est" };

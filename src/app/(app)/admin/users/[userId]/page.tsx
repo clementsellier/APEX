@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { requireRole } from "@/lib/dal";
 import { db } from "@/lib/db";
-import { getManagerOptions } from "@/lib/admin-users";
+import { getManagerOptions, getTeamOptions } from "@/lib/admin-users";
 import { updateUser } from "../actions";
 import { UserForm } from "../user-form";
 import { ResetPassword } from "./reset-password";
@@ -24,7 +24,7 @@ async function EditUserContent({
 }) {
   const admin = await requireRole("ADMIN");
   const { userId } = await params;
-  const [user, managers, t, format] = await Promise.all([
+  const [user, managers, teams, t, format] = await Promise.all([
     db.user.findUnique({
       where: { id: userId },
       select: {
@@ -36,6 +36,7 @@ async function EditUserContent({
         status: true,
         locale: true,
         team: true,
+        clientId: true,
         primaryRegion: true,
         primaryTerritory: true,
         managerId: true,
@@ -51,6 +52,7 @@ async function EditUserContent({
       },
     }),
     getManagerOptions(),
+    getTeamOptions(),
     getTranslations("Admin.users"),
     getFormatter(),
   ]);
@@ -95,6 +97,7 @@ async function EditUserContent({
       <UserForm
         action={updateUser.bind(null, user.id)}
         managers={managers}
+        teams={teams}
         isSelf={user.id === admin.id}
         initial={{
           firstName: user.firstName,
@@ -104,6 +107,7 @@ async function EditUserContent({
           status: user.status,
           locale: user.locale,
           team: user.team ?? "",
+          clientId: user.clientId ?? "",
           primaryRegion: user.primaryRegion ?? "",
           primaryTerritory: user.primaryTerritory ?? "",
           managerId: user.managerId ?? "",
