@@ -501,7 +501,7 @@
         "title": "Importer le découpage territorial",
         "intro": "Contours des zones (GeoJSON) et/ou liste des zones avec leur secteur (Excel). Chaque client peut charger son propre découpage : UGA IQVIA, bricks, codes postaux, zones maison… Analysez d'abord : rien n'est modifié avant de cliquer sur « Importer ».",
         "geo": "Contours des zones",
-        "geoHint": "GeoJSON en coordonnées GPS (WGS84), une entité par zone. 25 Mo maximum.",
+        "geoHint": "GeoJSON en coordonnées GPS (WGS84), une entité par zone. 100 Mo maximum.",
         "list": "Liste des zones (facultatif)",
         "listHint": "Excel : colonne UGA, Brick, Zone ou Code, et si besoin Département et Secteur. Elle l'emporte sur le GeoJSON.",
         "mapping": "Propriétés à utiliser",

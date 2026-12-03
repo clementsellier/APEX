@@ -501,7 +501,7 @@
         "title": "Import the territory breakdown",
         "intro": "Zone outlines (GeoJSON) and/or a list of zones with their territory (Excel). Each client can load their own breakdown: IQVIA UGAs, bricks, postcodes, custom zones… Analyze first: nothing changes until you click “Import”.",
         "geo": "Zone outlines",
-        "geoHint": "GeoJSON in GPS coordinates (WGS84), one feature per zone. 25 MB max.",
+        "geoHint": "GeoJSON in GPS coordinates (WGS84), one feature per zone. 100 MB max.",
         "list": "Zone list (optional)",
         "listHint": "Excel: a UGA, Brick, Zone or Code column, plus Département and Secteur if needed. It overrides the GeoJSON.",
         "mapping": "Properties to use",
