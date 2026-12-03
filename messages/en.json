@@ -605,7 +605,8 @@
     "toTarget": "{count, plural, one {# high-potential doctor to target} other {# high-potential doctors to target}}",
     "addTargets": "Add targets",
     "allCovered": "All {value} doctors in the territory are targeted.",
-    "showOnMap": "Show on map"
+    "showOnMap": "Show on map",
+    "noDataFor": "No “{indicator}” data for this territory."
   },
   "MapControls": {
     "zoomIn": "Zoom in",

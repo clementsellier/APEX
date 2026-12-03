@@ -80,6 +80,12 @@ export function PlanMap({
     return b.plan.interactions;
   };
 
+  // L'indicateur a-t-il au moins une valeur dans le secteur ? (ex. pas de ventes = pas de poids marché)
+  const hasData = bricks.some((b) => {
+    const v = valueOf(b.brick);
+    return v !== null && (indicator !== "interactions" || v > 0);
+  });
+
   const scale: Scale = useMemo(() => {
     const max = (f: (b: BrickStats) => number | null) =>
       Math.max(0, ...bricks.map((b) => f(b) ?? 0));
@@ -282,12 +288,18 @@ export function PlanMap({
         aria-label={t("legend")}
         className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-foreground/70"
       >
-        {scale.legend.map((item) => (
-          <li key={item.label} className="flex items-center gap-1.5">
-            <span className="h-3 w-3 rounded-sm" style={{ backgroundColor: item.color }} />
-            {item.label}
+        {hasData ? (
+          scale.legend.map((item, i) => (
+            <li key={i} className="flex items-center gap-1.5">
+              <span className="h-3 w-3 rounded-sm" style={{ backgroundColor: item.color }} />
+              {item.label}
+            </li>
+          ))
+        ) : (
+          <li className="font-medium text-foreground">
+            {t("noDataFor", { indicator: t(`indicators.${indicator}`).toLowerCase() })}
           </li>
-        ))}
+        )}
         <li className="flex items-center gap-1.5">
           <span className="h-3 w-3 rounded-sm" style={{ backgroundColor: NO_DATA[theme] }} />
           {t("noData")}

@@ -605,7 +605,8 @@
     "toTarget": "{count, plural, one {# médecin à fort potentiel à cibler} other {# médecins à fort potentiel à cibler}}",
     "addTargets": "Ajouter des cibles",
     "allCovered": "Tous les médecins {value} du secteur sont ciblés.",
-    "showOnMap": "Voir sur la carte"
+    "showOnMap": "Voir sur la carte",
+    "noDataFor": "Aucune donnée « {indicator} » pour ce secteur."
   },
   "MapControls": {
     "zoomIn": "Zoomer",
