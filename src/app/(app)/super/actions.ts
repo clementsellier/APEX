@@ -7,7 +7,6 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/dal";
 import { generateTempPassword } from "@/lib/admin-users";
-import { runUgaImport, type ImportResult } from "@/lib/uga/run-import";
 import { Prisma } from "@/generated/prisma/client";
 
 const text = (max: number) =>
@@ -115,19 +114,4 @@ export async function createClientAdmin(
   }
   revalidatePath(`/super/clients/${clientId}`);
   return { tempPassword, email: parsed.data.email };
-}
-
-/**
- * Carte et sectorisation d'un client, chargées par le super admin (même analyse puis import que
- * l'onglet Carte de l'admin client). Le client est lié côté serveur (`bind`), le rôle revérifié ici.
- */
-export async function importClientMap(clientId: string, formData: FormData): Promise<ImportResult> {
-  await requireRole("SUPER_ADMIN");
-  if (typeof clientId !== "string" || !CLIENT_ID.test(clientId))
-    return { ok: false, error: "failed" };
-  const client = await db.client.findUnique({ where: { id: clientId }, select: { id: true } });
-  if (!client) return { ok: false, error: "failed" };
-  const result = await runUgaImport(client.id, formData);
-  if (result.ok && result.applied !== undefined) revalidatePath("/", "layout");
-  return result;
 }

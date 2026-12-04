@@ -942,5 +942,15 @@
       "notStarted": "not used",
       "ongoing": "ongoing"
     }
+  },
+  "ImportProgress": {
+    "steps": {
+      "upload": "Uploading the file",
+      "read": "Reading the file",
+      "analyze": "Checking the rows",
+      "write": "Saving to the database"
+    },
+    "bytes": "{done} / {total}",
+    "count": "{done, number} / {total, number}"
   }
 }

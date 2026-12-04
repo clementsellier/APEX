@@ -187,8 +187,9 @@ export const plansImporter: Importer<PlanItem> = {
     };
   },
 
-  async apply({ db, adminId }, items) {
-    for (const plan of items) {
+  async apply({ db, adminId, progress }, items) {
+    for (const [i, plan] of items.entries()) {
+      progress?.(i, items.length);
       await db.$transaction(async (tx) => {
         const planId =
           plan.planId ??
@@ -227,6 +228,7 @@ export const plansImporter: Importer<PlanItem> = {
         }
       });
     }
+    progress?.(items.length, items.length);
     return items.length;
   },
 };

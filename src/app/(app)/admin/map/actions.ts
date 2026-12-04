@@ -5,20 +5,6 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireClientAdmin } from "@/lib/dal";
 import { ZONE_CODE } from "@/lib/uga/import";
-import { runUgaImport, type ImportResult } from "@/lib/uga/run-import";
-
-export type { ImportResult };
-
-/**
- * Import du découpage territorial. `apply` absent : analyse seule (aperçu des changements) ;
- * `apply=1` : écriture en base. Les fichiers sont renvoyés à chaque étape (rien n'est stocké entre les deux).
- */
-export async function importUga(formData: FormData): Promise<ImportResult> {
-  const admin = await requireClientAdmin();
-  const result = await runUgaImport(admin.clientId, formData);
-  if (result.ok && result.applied !== undefined) revalidatePath("/", "layout");
-  return result;
-}
 
 const changesSchema = z
   .array(

@@ -349,6 +349,8 @@ export async function applyUgaImport(
   db: PrismaClient,
   clientId: string,
   { rows, shapes, replace }: ZoneImportInput,
+  /** Avancement (zones enregistrées / total), pour la barre de progression. */
+  onProgress?: (done: number, total: number) => void,
 ) {
   const byCode = new Map<string, { code: string } & Prisma.BrickUpdateInput>();
   for (const r of rows ?? []) {
@@ -366,7 +368,9 @@ export async function applyUgaImport(
 
   const entries = [...byCode.values()];
   // Par lots, pour ne pas garder une transaction ouverte trop longtemps.
+  onProgress?.(0, entries.length);
   for (let i = 0; i < entries.length; i += 200) {
+    if (i) onProgress?.(i, entries.length);
     await db.$transaction(
       entries.slice(i, i + 200).map(({ code, ...data }) =>
         db.brick.upsert({
@@ -384,6 +388,7 @@ export async function applyUgaImport(
     );
   }
 
+  onProgress?.(entries.length, entries.length);
   if (replace && shapes) {
     const codes = [...byCode.keys()];
     await db.$transaction([

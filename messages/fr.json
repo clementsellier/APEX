@@ -942,5 +942,15 @@
       "notStarted": "non utilisée",
       "ongoing": "en cours"
     }
+  },
+  "ImportProgress": {
+    "steps": {
+      "upload": "Envoi du fichier",
+      "read": "Lecture du fichier",
+      "analyze": "Analyse des lignes",
+      "write": "Enregistrement en base"
+    },
+    "bytes": "{done} / {total}",
+    "count": "{done, number} / {total, number}"
   }
 }

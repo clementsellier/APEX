@@ -18,8 +18,16 @@ export type ImportPreview = {
   issues: ImportIssue[];
 };
 
-/** `clientId` : client de l'administrateur ; tout import est limité à ce client. */
-export type ImportContext = { db: PrismaClient; adminId: string; clientId: string };
+/**
+ * `clientId` : client de l'administrateur ; tout import est limité à ce client.
+ * `progress` : avancement de l'enregistrement (lignes écrites / total), pour la barre d'import.
+ */
+export type ImportContext = {
+  db: PrismaClient;
+  adminId: string;
+  clientId: string;
+  progress?: (done: number, total: number) => void;
+};
 
 /** Un type d'import : colonnes attendues, analyse (sans écrire), puis application. */
 export type Importer<T> = {

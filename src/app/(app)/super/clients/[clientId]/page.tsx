@@ -7,7 +7,6 @@ import { db } from "@/lib/db";
 import { ImpersonateForm } from "@/components/impersonate-form";
 import { AdminCreateForm } from "../../admin-create-form";
 import { ClientForm } from "../../client-form";
-import { importClientMap } from "../../actions";
 import { UgaImport } from "@/app/(app)/admin/map/uga-import";
 import { MapPreview } from "./map-preview";
 
@@ -131,7 +130,7 @@ async function ClientContent({
           </p>
         </div>
         <MapPreview clientId={client.id} version={mapVersion} />
-        <UgaImport action={importClientMap.bind(null, client.id)} />
+        <UgaImport endpoint={`/api/super/clients/${encodeURIComponent(client.id)}/map/import`} />
       </section>
     </div>
   );

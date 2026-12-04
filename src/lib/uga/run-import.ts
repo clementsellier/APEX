@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
+import type { ProgressReporter } from "@/lib/import-progress";
 import {
   applyUgaImport,
   mergeRows,
@@ -54,15 +55,23 @@ async function readFiles(formData: FormData) {
  * Analyse ou import du découpage d'un client. Les droits sont vérifiés par l'appelant
  * (admin du client, ou super admin pour n'importe quel client).
  */
-export async function runUgaImport(clientId: string, formData: FormData): Promise<ImportResult> {
+export async function runUgaImport(
+  clientId: string,
+  formData: FormData,
+  report: ProgressReporter = () => {},
+): Promise<ImportResult> {
   try {
+    report({ step: "read" });
     const read = await readFiles(formData);
     if ("error" in read) return { ok: false, error: read.error! };
     const { empty, skipped, ...input } = read;
     if (empty) return { ok: false, error: "noFile" };
+    report({ step: "analyze" });
     const plan = await planUgaImport(db, clientId, input);
     if (formData.get("apply") !== "1") return { ok: true, plan, skipped };
-    const applied = await applyUgaImport(db, clientId, input);
+    const applied = await applyUgaImport(db, clientId, input, (done, total) =>
+      report({ step: "write", done, total }),
+    );
     return { ok: true, plan, skipped, applied };
   } catch (e) {
     return { ok: false, error: e instanceof UgaImportError ? e.code : "failed" };

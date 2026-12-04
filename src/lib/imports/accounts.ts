@@ -197,8 +197,9 @@ export const accountsImporter: Importer<AccountItem> = {
 
   // Écriture par lots : 3 requêtes par lot au lieu de 3 par PDS (la base est souvent distante,
   // chaque aller-retour coûte des dizaines de ms).
-  async apply({ db, clientId }, items) {
+  async apply({ db, clientId, progress }, items) {
     for (let i = 0; i < items.length; i += BATCH) {
+      progress?.(i, items.length);
       const batch = items.slice(i, i + BATCH);
       const col = <K extends keyof AccountItem["data"]>(key: K) => batch.map((it) => it.data[key]);
       await db.$transaction(async (tx) => {
@@ -228,10 +229,15 @@ export const accountsImporter: Importer<AccountItem> = {
         const ids = withAddress.map((it) => idOf.get(it.crmId)!);
         await tx.address.deleteMany({ where: { accountId: { in: ids }, isPrimary: true } });
         await tx.address.createMany({
-          data: withAddress.map((it, k) => ({ accountId: ids[k], isPrimary: true, ...it.address! })),
+          data: withAddress.map((it, k) => ({
+            accountId: ids[k],
+            isPrimary: true,
+            ...it.address!,
+          })),
         });
       });
     }
+    progress?.(items.length, items.length);
     return items.length;
   },
 };

@@ -1,10 +1,12 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { ImportKind } from "@/lib/imports";
-import { runImport, type ImportResult } from "./actions";
+import type { ImportResult } from "@/lib/imports/run";
+import { ImportProgressBar } from "@/components/import-progress-bar";
+import { postWithProgress, type ImportProgress } from "@/lib/import-progress";
 
 const MAX_ISSUES = 25;
 
@@ -14,7 +16,8 @@ export function ImportCard({ kind }: { kind: ImportKind }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [result, setResult] = useState<ImportResult | null>(null);
-  const [busy, startBusy] = useTransition();
+  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<ImportProgress | null>(null);
   const [mode, setMode] = useState<"analyze" | "apply">("analyze");
 
   function send(apply: boolean) {
@@ -23,11 +26,18 @@ export function ImportCard({ kind }: { kind: ImportKind }) {
     if (file) data.set("file", file);
     if (apply) data.set("apply", "1");
     setMode(apply ? "apply" : "analyze");
-    startBusy(async () => {
-      const r = await runImport(kind, data).catch(() => ({ ok: false, error: "failed" }) as const);
-      setResult(r);
-      if (r.ok && r.applied !== undefined) router.refresh();
-    });
+    setBusy(true);
+    setProgress({ step: "upload", done: 0 });
+    postWithProgress<ImportResult>(`/api/admin/import/${kind}`, data, setProgress)
+      .catch(() => ({ ok: false, error: "failed" }) as const)
+      .then((r) => {
+        setResult(r);
+        if (r.ok && r.applied !== undefined) router.refresh();
+      })
+      .finally(() => {
+        setBusy(false);
+        setProgress(null);
+      });
   }
 
   const preview = result?.ok ? result.preview : null;
@@ -123,6 +133,8 @@ export function ImportCard({ kind }: { kind: ImportKind }) {
           )}
         </div>
       )}
+
+      {busy && progress && <ImportProgressBar progress={progress} mode={mode} />}
 
       <div className="flex flex-wrap gap-3">
         <button

@@ -98,29 +98,34 @@ export const qualifsImporter: Importer<QualifItem> = {
     return { preview: preview(rows.length, items, issues), items };
   },
 
-  async apply({ db }, items) {
-    await db.$transaction(
-      items.map((q) => {
-        const where = {
-          team_accountId_label: { team: q.team, accountId: q.accountId, label: q.label },
-        };
-        return q.value
-          ? db.accountQualif.upsert({
-              where,
-              create: {
-                team: q.team,
-                accountId: q.accountId,
-                label: q.label,
-                value: q.value,
-                color: q.color,
-              },
-              update: { value: q.value, color: q.color },
-            })
-          : db.accountQualif.deleteMany({
-              where: { team: q.team, accountId: q.accountId, label: q.label },
-            });
-      }),
-    );
+  // Par lots de 500 : transactions courtes et avancement visible sur les gros fichiers.
+  async apply({ db, progress }, items) {
+    for (let i = 0; i < items.length; i += 500) {
+      progress?.(i, items.length);
+      await db.$transaction(
+        items.slice(i, i + 500).map((q) => {
+          const where = {
+            team_accountId_label: { team: q.team, accountId: q.accountId, label: q.label },
+          };
+          return q.value
+            ? db.accountQualif.upsert({
+                where,
+                create: {
+                  team: q.team,
+                  accountId: q.accountId,
+                  label: q.label,
+                  value: q.value,
+                  color: q.color,
+                },
+                update: { value: q.value, color: q.color },
+              })
+            : db.accountQualif.deleteMany({
+                where: { team: q.team, accountId: q.accountId, label: q.label },
+              });
+        }),
+      );
+    }
+    progress?.(items.length, items.length);
     return items.length;
   },
 };

@@ -254,13 +254,14 @@ export const usersImporter: Importer<UserItem> = {
     };
   },
 
-  async apply({ db }, items) {
+  async apply({ db, progress }, items) {
     await db.$transaction(async (tx) => {
       // Équipes inconnues : ajoutées au référentiel (BU à compléter dans Admin → Équipes).
       const teams = [...new Set(items.map((i) => i.data.team).filter((t): t is string => !!t))];
       if (teams.length)
         await tx.team.createMany({ data: teams.map((name) => ({ name })), skipDuplicates: true });
-      for (const item of items) {
+      for (const [i, item] of items.entries()) {
+        progress?.(i, items.length);
         const manager = item.managerEmail
           ? await tx.user.findUnique({ where: { email: item.managerEmail }, select: { id: true } })
           : null;
@@ -272,6 +273,7 @@ export const usersImporter: Importer<UserItem> = {
         });
       }
     });
+    progress?.(items.length, items.length);
     return items.length;
   },
 };

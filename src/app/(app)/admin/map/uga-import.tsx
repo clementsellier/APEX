@@ -1,9 +1,11 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { importUga, type ImportResult } from "./actions";
+import { ImportProgressBar } from "@/components/import-progress-bar";
+import { postWithProgress, type ImportProgress } from "@/lib/import-progress";
+import type { ImportResult } from "@/lib/uga/run-import";
 import { ZoneList } from "./zone-list";
 
 type Property = { name: string; distinct: number; examples: string[] };
@@ -57,13 +59,13 @@ function guess({ features, properties }: Detected): Mapping {
 /**
  * Import du découpage territorial en deux temps : analyse (aperçu des changements), puis import.
  * Les fichiers restent dans le navigateur entre les deux étapes et sont renvoyés à l'import.
- * `action` : par défaut, la carte du client de l'admin connecté ; le super admin passe une action
- * liée au client choisi.
+ * `endpoint` : par défaut, la carte du client de l'admin connecté ; le super admin passe la route
+ * du client choisi. Une barre suit l'envoi des fichiers puis le traitement sur le serveur.
  */
 export function UgaImport({
-  action = importUga,
+  endpoint = "/api/admin/map/import",
 }: {
-  action?: (data: FormData) => Promise<ImportResult>;
+  endpoint?: string;
 } = {}) {
   const t = useTranslations("Admin.map.import");
   const router = useRouter();
@@ -74,7 +76,9 @@ export function UgaImport({
   const [mapping, setMapping] = useState<Mapping>({ code: "", sector: "", department: "" });
   const [mode, setMode] = useState<"merge" | "replace">("merge");
   const [result, setResult] = useState<ImportResult | null>(null);
-  const [busy, startBusy] = useTransition();
+  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<ImportProgress | null>(null);
+  const [applying, setApplying] = useState(false);
 
   async function onGeo() {
     setResult(null);
@@ -103,11 +107,19 @@ export function UgaImport({
     }
     if (l) data.set("list", l);
     if (apply) data.set("apply", "1");
-    startBusy(async () => {
-      const r = await action(data).catch(() => ({ ok: false, error: "failed" }) as const);
-      setResult(r);
-      if (r.ok && r.applied !== undefined) router.refresh();
-    });
+    setBusy(true);
+    setApplying(apply);
+    setProgress({ step: "upload", done: 0 });
+    postWithProgress<ImportResult>(endpoint, data, setProgress)
+      .catch(() => ({ ok: false, error: "failed" }) as const)
+      .then((r) => {
+        setResult(r);
+        if (r.ok && r.applied !== undefined) router.refresh();
+      })
+      .finally(() => {
+        setBusy(false);
+        setProgress(null);
+      });
   }
 
   const plan = result?.ok ? result.plan : null;
@@ -316,6 +328,10 @@ export function UgaImport({
         </div>
       )}
 
+      {busy && progress && (
+        <ImportProgressBar progress={progress} mode={applying ? "apply" : "analyze"} />
+      )}
+
       <div className="flex gap-3">
         <button
           type="button"
@@ -323,7 +339,7 @@ export function UgaImport({
           disabled={busy || geoError || (!!detected && !mapping.code)}
           className="rounded-full border border-black/15 px-4 py-2 text-sm transition hover:bg-foreground/5 disabled:opacity-50 dark:border-white/20"
         >
-          {busy && !plan ? t("analyzing") : t("analyze")}
+          {busy && !applying ? t("analyzing") : t("analyze")}
         </button>
         {plan && !applied && (
           <button

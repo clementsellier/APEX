@@ -125,8 +125,9 @@ export const accountTeamsImporter: Importer<AccountTeamItem> = {
     return { preview: preview(rows.length, items, issues), items };
   },
 
-  async apply({ db }, items) {
+  async apply({ db, progress }, items) {
     for (let i = 0; i < items.length; i += 500) {
+      progress?.(i, items.length);
       await db.$transaction(
         items.slice(i, i + 500).map((it) =>
           db.accountTeam.upsert({
@@ -137,6 +138,7 @@ export const accountTeamsImporter: Importer<AccountTeamItem> = {
         ),
       );
     }
+    progress?.(items.length, items.length);
     return items.length;
   },
 };
