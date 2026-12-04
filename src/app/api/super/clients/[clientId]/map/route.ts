@@ -25,9 +25,12 @@ export async function GET(
   const client = await db.client.findUnique({ where: { id: clientId }, select: { id: true } });
   if (!client) return new NextResponse(null, { status: 404 });
 
-  const data = await getMapTopology(client.id);
-  return NextResponse.json(data, {
+  const body = JSON.stringify(await getMapTopology(client.id));
+  return new NextResponse(body, {
     headers: {
+      "Content-Type": "application/json",
+      // Taille réelle des données (la réponse est compressée) : barre de progression du téléchargement.
+      "X-Raw-Length": String(Buffer.byteLength(body)),
       "Cache-Control": request.nextUrl.searchParams.has("v")
         ? "private, max-age=86400"
         : "private, no-cache",

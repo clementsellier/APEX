@@ -9,9 +9,10 @@ import type { Geometry, MultiPolygon } from "geojson";
 import type { AdminZone, MapTopology, SectorInfo } from "@/lib/admin-map";
 
 // La carte (MapLibre, ~1 Mo de JavaScript) n'est chargée qu'à l'affichage de l'aperçu.
-const AdminMap = dynamic(() => import("@/app/(app)/admin/map/admin-map").then((m) => m.AdminMap), {
+const loadMap = () => import("@/app/(app)/admin/map/admin-map");
+const AdminMap = dynamic(() => loadMap().then((m) => m.AdminMap), {
   ssr: false,
-  loading: () => <Placeholder />,
+  loading: () => <MapStarting />,
 });
 
 /** Hauteur réservée : la page ne saute pas quand la carte apparaît. */
@@ -50,14 +51,61 @@ function decode(data: MapTopology): Ready {
   return { zones, sectors, withoutShape: data.withoutShape, total: data.total };
 }
 
-function Placeholder({ text }: { text?: string }) {
+function Placeholder({ text, progress }: { text?: string; progress?: number }) {
   return (
     <div
-      className={`${HEIGHT} flex items-center justify-center rounded-xl bg-foreground/5 text-sm text-foreground/60`}
+      className={`${HEIGHT} flex flex-col items-center justify-center gap-3 rounded-xl bg-foreground/5 text-sm text-foreground/60`}
     >
-      {text ?? "…"}
+      <span>{text ?? "…"}</span>
+      {progress !== undefined && (
+        <div
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(progress)}
+          aria-label={text}
+          className="h-1.5 w-64 max-w-[70%] overflow-hidden rounded-full bg-foreground/10"
+        >
+          <div
+            className="h-full rounded-full bg-[#2a78d6] transition-[width] duration-200 ease-out dark:bg-[#3987e5]"
+            style={{ width: `${progress}%` }}
+          />
+        </div>
+      )}
     </div>
   );
+}
+
+/** Affichage de la carte (code déjà téléchargé) : la barre reste pleine jusqu'au premier rendu. */
+function MapStarting() {
+  const t = useTranslations("Super.clients.map");
+  return <Placeholder text={t("progress.build")} progress={100} />;
+}
+
+/** Étapes du chargement et part de la barre : préparation serveur, téléchargement, construction. */
+type Phase = "prepare" | "download" | "build";
+const SPAN: Record<Phase, [number, number]> = {
+  prepare: [0, 30],
+  download: [30, 88],
+  build: [88, 100],
+};
+
+/** Lit la réponse morceau par morceau pour suivre le téléchargement (taille réelle en en-tête). */
+async function readWithProgress(res: Response, onProgress: (ratio: number) => void) {
+  const total = Number(res.headers.get("X-Raw-Length")) || 0;
+  if (!res.body || !total) return res.text();
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let loaded = 0;
+  let text = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    loaded += value.length;
+    text += decoder.decode(value, { stream: true });
+    onProgress(Math.min(1, loaded / total));
+  }
+  return text + decoder.decode();
 }
 
 /**
@@ -71,6 +119,10 @@ export function MapPreview({ clientId, version }: { clientId: string; version: s
   const frame = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
   const [state, setState] = useState<{ version: string; data: Ready | null; failed: boolean }>();
+  const [progress, setProgress] = useState<{ phase: Phase; ratio: number }>({
+    phase: "prepare",
+    ratio: 0.05,
+  });
 
   useEffect(() => {
     const el = frame.current;
@@ -87,13 +139,45 @@ export function MapPreview({ clientId, version }: { clientId: string; version: s
     if (!visible) return;
     const controller = new AbortController();
     const url = `/api/super/clients/${encodeURIComponent(clientId)}/map?v=${encodeURIComponent(version)}`;
+    // Pendant que le serveur prépare les données (durée inconnue), la barre avance doucement
+    // sans jamais atteindre la fin de l'étape.
+    let phase: Phase = "prepare";
+    const creep = window.setInterval(() => {
+      if (phase === "prepare") {
+        setProgress((p) =>
+          p.phase === "prepare"
+            ? { ...p, ratio: p.ratio + (0.9 - p.ratio) * 0.08 }
+            : { phase: "prepare", ratio: 0.05 },
+        );
+      }
+    }, 150);
+    // Code de la carte téléchargé en même temps que les données.
+    const mapCode = loadMap();
     fetch(url, { signal: controller.signal })
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
-      .then((data: MapTopology) => setState({ version, data: decode(data), failed: false }))
+      .then(async (res) => {
+        if (!res.ok) throw new Error(String(res.status));
+        phase = "download";
+        setProgress({ phase, ratio: 0 });
+        const text = await readWithProgress(res, (ratio) =>
+          setProgress({ phase: "download", ratio }),
+        );
+        phase = "build";
+        setProgress({ phase, ratio: 0.3 });
+        // Laisse la barre s'afficher avant le calcul des contours (quelques dizaines de ms).
+        await new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
+        const data = decode(JSON.parse(text) as MapTopology);
+        setProgress({ phase, ratio: 0.7 });
+        await mapCode;
+        if (!controller.signal.aborted) setState({ version, data, failed: false });
+      })
       .catch(() => {
         if (!controller.signal.aborted) setState({ version, data: null, failed: true });
-      });
-    return () => controller.abort();
+      })
+      .finally(() => window.clearInterval(creep));
+    return () => {
+      controller.abort();
+      window.clearInterval(creep);
+    };
   }, [visible, clientId, version]);
 
   const current = state?.version === version ? state : undefined;
@@ -103,7 +187,15 @@ export function MapPreview({ clientId, version }: { clientId: string; version: s
       className="rounded-2xl border bg-surface border-black/10 p-4 dark:border-white/10"
     >
       {!current ? (
-        <Placeholder text={t("loading")} />
+        <Placeholder
+          text={t(`progress.${progress.phase}`, {
+            percent: Math.round(progress.ratio * 100),
+          })}
+          progress={
+            SPAN[progress.phase][0] +
+            (SPAN[progress.phase][1] - SPAN[progress.phase][0]) * progress.ratio
+          }
+        />
       ) : current.failed || !current.data ? (
         <Placeholder text={t("failed")} />
       ) : current.data.zones.length === 0 ? (

@@ -901,8 +901,12 @@
       "map": {
         "title": "Map and sectorisation",
         "stats": "{zones, plural, =0 {No zones} one {# zone} other {# zones}} ({shapes} with outline), {sectors, plural, =0 {no sectors} one {# sector} other {# sectors}} · {accounts} accounts, {located} linked to a zone. The GeoJSON file (and optional Excel list) only applies to this client.",
-        "loading": "Loading the map preview…",
-        "failed": "The map preview could not be loaded."
+        "failed": "The map preview could not be loaded.",
+        "progress": {
+          "prepare": "Preparing the map data…",
+          "download": "Downloading the map… {percent}%",
+          "build": "Building the map…"
+        }
       }
     },
     "users": {
