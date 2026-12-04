@@ -25,7 +25,8 @@
     "FIELD_MANAGER": "Field manager",
     "TEAM_MANAGER": "Team manager",
     "HQ_USER": "Headquarters",
-    "ADMIN": "Administrator"
+    "CLIENT_ADMIN": "Client admin",
+    "SUPER_ADMIN": "Super admin"
   },
   "Home": {
     "hello": "Hello, {name}",
@@ -126,7 +127,8 @@
       "specialty": "Specialty",
       "place": "Place",
       "lastCycle": "{cycle} activity",
-      "lastCall": "Last call"
+      "lastCall": "Last call",
+      "teamActivity": "{team} history"
     },
     "short": {
       "call": "Call",
@@ -143,7 +145,8 @@
     "undo": "Undo",
     "empty": "No HCP matches these filters.",
     "emptyAll": "All these accounts in your territory are already in the plan.",
-    "error": "Something went wrong. Reload the page and try again."
+    "error": "Something went wrong. Reload the page and try again.",
+    "teamActivityHint": "HCP's cumulative activity for team {team} (CRM): calls, events, approved emails"
   },
   "Submit": {
     "button": "Send to manager",
@@ -600,6 +603,10 @@
           "title": "HCP qualifications",
           "intro": "Qualifications per team (potential, HTA…) with their color. Import after HCPs."
         },
+        "accountTeams": {
+          "title": "HCP activity by team",
+          "intro": "Per HCP and team: number of calls, last call date, approved emails, events. Shown to reps when they search for an HCP. Import after the HCPs."
+        },
         "users": {
           "title": "Users",
           "intro": "Key: e-mail. New accounts have no password: generate one from the user page."
@@ -642,7 +649,10 @@
         "planLocked": "Plan already sent or approved, not changed: {value}.",
         "invalidGoal": "Invalid goals: {value} (integers 0 to 99).",
         "outsideTerritory": "HCP outside the rep's territory: {value}.",
-        "newTeam": "Team not in the list, it will be created: {value}."
+        "newTeam": "Team not in the list, it will be created: {value}.",
+        "otherClient": "Email or client belongs to another client: {value}.",
+        "invalidNumber": "Invalid number: “{value}” (whole number expected).",
+        "invalidDate": "Invalid date: “{value}” (YYYY-MM-DD or DD/MM/YYYY)."
       },
       "export": {
         "title": "Export plans for the CRM",
@@ -803,5 +813,124 @@
       "aemail": "E-mails"
     },
     "details": "See detail by UGA"
+  },
+  "Impersonation": {
+    "banner": "Signed in as {name} ({role}) — {actor}'s session, ends automatically at {time}.",
+    "stop": "Back to my account",
+    "open": "Sign in as…",
+    "title": "Sign in as {name}",
+    "intro": "You will see the app exactly as this user does, for 1 hour at most. The sign-in is logged with its reason.",
+    "reason": "Reason",
+    "reasonPlaceholder": "E.g. support requested by the user",
+    "submit": "Sign in",
+    "cancel": "Cancel",
+    "errors": {
+      "reason": "Give a reason (at least 5 characters).",
+      "notAllowed": "You cannot sign in as this user.",
+      "nested": "Go back to your own account first.",
+      "failed": "Sign-in failed. Please try again."
+    }
+  },
+  "Super": {
+    "nav": {
+      "label": "Super admin",
+      "clients": "Clients",
+      "users": "Users",
+      "log": "Log"
+    },
+    "clients": {
+      "title": "Clients",
+      "intro": "Laboratories using APEX: each client has its own users, cycles and HCPs.",
+      "new": "New client",
+      "empty": "No clients.",
+      "backToList": "← Clients",
+      "col": {
+        "id": "ID",
+        "name": "Company",
+        "country": "Country",
+        "city": "City",
+        "status": "Status",
+        "users": "Users",
+        "admins": "Admins"
+      },
+      "status": {
+        "ACTIVE": "Active",
+        "INACTIVE": "Inactive"
+      },
+      "field": {
+        "id": "Client ID",
+        "name": "Company name",
+        "country": "Country",
+        "addressLine1": "Address (line 1)",
+        "addressLine2": "Address (line 2)",
+        "postalCode": "Postal code",
+        "city": "City",
+        "status": "Status"
+      },
+      "hint": {
+        "id": "E.g. CL01: letters, digits, _ or -. Cannot be changed later.",
+        "status": "Inactive: none of the client's users can sign in."
+      },
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Client saved.",
+      "errors": {
+        "required": "Required.",
+        "idFormat": "Letters, digits, _ or - (20 characters max).",
+        "idTaken": "This ID already exists.",
+        "failed": "Saving failed."
+      },
+      "admins": {
+        "title": "Client admins",
+        "intro": "Client admins manage their client's back office and can sign in as its users.",
+        "none": "No client admin yet.",
+        "create": "Create a client admin",
+        "firstName": "First name",
+        "lastName": "Last name",
+        "email": "Email",
+        "submit": "Create",
+        "created": "Account created. Temporary password, to pass on securely (shown only once):",
+        "errors": {
+          "required": "First name, last name and email are required.",
+          "invalidEmail": "Invalid email.",
+          "emailTaken": "This email is already used.",
+          "inactiveClient": "The client is inactive.",
+          "failed": "Creation failed."
+        }
+      }
+    },
+    "users": {
+      "title": "Users",
+      "intro": "Search for a user by email or name to sign in as them.",
+      "search": "Email, first or last name",
+      "client": "Client",
+      "allClients": "All clients",
+      "submit": "Search",
+      "empty": "No matching user.",
+      "hint": "Type at least 2 characters or pick a client.",
+      "col": {
+        "name": "Name",
+        "email": "Email",
+        "client": "Client",
+        "role": "Role",
+        "status": "Status"
+      },
+      "inactive": "Inactive",
+      "more": "Only the first 50 results are shown: refine the search."
+    },
+    "log": {
+      "title": "“Sign in as” log",
+      "intro": "The last 100 requests, most recent first.",
+      "empty": "No sign-in yet.",
+      "col": {
+        "date": "Date",
+        "actor": "By",
+        "target": "As",
+        "reason": "Reason",
+        "duration": "End"
+      },
+      "notStarted": "not used",
+      "ongoing": "ongoing"
+    }
   }
 }

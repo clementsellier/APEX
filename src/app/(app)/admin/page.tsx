@@ -1,9 +1,9 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { requireRole } from "@/lib/dal";
+import { requireClientAdmin } from "@/lib/dal";
 import { db } from "@/lib/db";
-import { ROLES } from "@/lib/roles";
+import { CLIENT_ROLES } from "@/lib/roles";
 import type { PlanStatus } from "@/generated/prisma/enums";
 
 // Accueil du back-office : chiffres clés et accès aux écrans de gestion.
@@ -24,19 +24,27 @@ const PLAN_STATUSES: PlanStatus[] = [
 ];
 
 async function AdminHomeContent() {
-  const user = await requireRole("ADMIN");
+  const user = await requireClientAdmin();
   const now = new Date();
   const [t, usersByRole, inactive, plansByStatus, currentCycle, nextCycle] = await Promise.all([
     getTranslations(),
-    db.user.groupBy({ by: ["role"], where: { status: "ACTIVE" }, _count: { _all: true } }),
-    db.user.count({ where: { status: "INACTIVE" } }),
-    db.plan.groupBy({ by: ["status"], _count: { _all: true } }),
+    db.user.groupBy({
+      by: ["role"],
+      where: { clientId: user.clientId, status: "ACTIVE" },
+      _count: { _all: true },
+    }),
+    db.user.count({ where: { clientId: user.clientId, status: "INACTIVE" } }),
+    db.plan.groupBy({
+      by: ["status"],
+      where: { cycle: { clientId: user.clientId } },
+      _count: { _all: true },
+    }),
     db.cycle.findFirst({
-      where: { startDate: { lte: now }, endDate: { gte: now } },
+      where: { clientId: user.clientId, startDate: { lte: now }, endDate: { gte: now } },
       select: { code: true },
     }),
     db.cycle.findFirst({
-      where: { startDate: { gt: now } },
+      where: { clientId: user.clientId, startDate: { gt: now } },
       orderBy: { startDate: "asc" },
       select: { code: true },
     }),
@@ -60,7 +68,7 @@ async function AdminHomeContent() {
           accent="from-indigo-500 to-sky-500"
         >
           <ul className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-            {ROLES.map((r) => (
+            {CLIENT_ROLES.map((r) => (
               <li key={r} className="flex justify-between">
                 <span className="text-foreground/70">{t(`Roles.${r}`)}</span>
                 <span className="tabular-nums">{roleCount.get(r) ?? 0}</span>

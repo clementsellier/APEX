@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
+import { getClientDb } from "@/lib/client-db";
 import type { Prisma } from "@/generated/prisma/client";
 import type { PlanAction, PlanStatus } from "@/generated/prisma/enums";
 
@@ -54,7 +55,8 @@ export type HistoryEvent = {
 
 /** Historique d'un plan, du plus récent au plus ancien. */
 export async function getPlanHistory(planId: string): Promise<HistoryEvent[]> {
-  const events = await db.planEvent.findMany({
+  const rdb = await getClientDb();
+  const events = await rdb.planEvent.findMany({
     where: { planId },
     orderBy: { createdAt: "desc" },
     select: {

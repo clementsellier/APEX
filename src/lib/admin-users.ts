@@ -15,10 +15,10 @@ export function generateTempPassword() {
   return `${block()}-${block()}-${block()}`;
 }
 
-/** Managers possibles pour un rôle donné (utilisateurs actifs du rôle attendu). */
-export async function getManagerOptions() {
+/** Managers possibles (utilisateurs actifs du client ayant un rôle de manager). */
+export async function getManagerOptions(clientId: string) {
   const managers = await db.user.findMany({
-    where: { role: { in: ["FIELD_MANAGER", "TEAM_MANAGER"] }, status: "ACTIVE" },
+    where: { clientId, role: { in: ["FIELD_MANAGER", "TEAM_MANAGER"] }, status: "ACTIVE" },
     select: { id: true, firstName: true, lastName: true, role: true },
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
   });

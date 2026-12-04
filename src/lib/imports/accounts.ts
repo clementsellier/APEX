@@ -108,12 +108,12 @@ const number = (v: string | undefined) => (v ? Number(v.replace(",", ".")) : nul
 
 export const accountsImporter: Importer<AccountItem> = {
   columns,
-  async analyze({ db }, rows) {
+  async analyze({ db, clientId }, rows) {
     const issues: ImportIssue[] = [];
     const [bricks, existing] = await Promise.all([
       db.brick.findMany({ select: { code: true } }),
       db.account.findMany({
-        where: { crmId: { in: rows.map((r) => r.values.crmId).filter(Boolean) } },
+        where: { clientId, crmId: { in: rows.map((r) => r.values.crmId).filter(Boolean) } },
         select: { crmId: true },
       }),
     ]);
@@ -197,7 +197,7 @@ export const accountsImporter: Importer<AccountItem> = {
 
   // Écriture par lots : 3 requêtes par lot au lieu de 3 par PDS (la base est souvent distante,
   // chaque aller-retour coûte des dizaines de ms).
-  async apply({ db }, items) {
+  async apply({ db, clientId }, items) {
     for (let i = 0; i < items.length; i += BATCH) {
       const batch = items.slice(i, i + BATCH);
       const col = <K extends keyof AccountItem["data"]>(key: K) => batch.map((it) => it.data[key]);
@@ -205,8 +205,8 @@ export const accountsImporter: Importer<AccountItem> = {
         // Création ou mise à jour des comptes en une requête ; l'id n'est utilisé qu'à la création.
         const accounts = await tx.$queryRaw<{ id: string; crmId: string }[]>`
           INSERT INTO "Account"
-            ("id", "crmId", "type", "title", "firstName", "lastName", "name", "specialty", "workplace", "brickCode")
-          SELECT v.id, v."crmId", v.type::"AccountType", v.title, v."firstName", v."lastName",
+            ("id", "clientId", "crmId", "type", "title", "firstName", "lastName", "name", "specialty", "workplace", "brickCode")
+          SELECT v.id, ${clientId}::text, v."crmId", v.type::"AccountType", v.title, v."firstName", v."lastName",
                  v.name, v.specialty, v.workplace, v."brickCode"
           FROM unnest(
             ${batch.map(() => randomUUID())}::text[], ${batch.map((it) => it.crmId)}::text[],
@@ -214,7 +214,7 @@ export const accountsImporter: Importer<AccountItem> = {
             ${col("lastName")}::text[], ${col("name")}::text[], ${col("specialty")}::text[],
             ${col("workplace")}::text[], ${col("brickCode")}::text[]
           ) AS v(id, "crmId", type, title, "firstName", "lastName", name, specialty, workplace, "brickCode")
-          ON CONFLICT ("crmId") DO UPDATE SET
+          ON CONFLICT ("clientId", "crmId") DO UPDATE SET
             "type" = EXCLUDED."type", "title" = EXCLUDED."title",
             "firstName" = EXCLUDED."firstName", "lastName" = EXCLUDED."lastName",
             "name" = EXCLUDED."name", "specialty" = EXCLUDED."specialty",

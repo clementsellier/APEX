@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
+import { ImpersonationBanner } from "@/components/impersonation-banner";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { getTheme } from "@/lib/theme-server";
@@ -11,6 +12,9 @@ import { logout } from "./actions";
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="flex flex-1 flex-col">
+      <Suspense>
+        <ImpersonationBanner />
+      </Suspense>
       <header className="border-b border-black/[0.06] bg-surface dark:border-white/10">
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <span className="text-lg font-semibold tracking-tight">APEX</span>

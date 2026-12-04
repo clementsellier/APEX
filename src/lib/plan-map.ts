@@ -1,6 +1,6 @@
 import "server-only";
 import type { Geometry } from "geojson";
-import { db } from "@/lib/db";
+import { getClientDb } from "@/lib/client-db";
 import { getPlanStats } from "@/lib/plan-stats";
 
 export type MapTarget = {
@@ -19,13 +19,14 @@ export type MapTarget = {
  */
 export async function getPlanMap(planId: string) {
   const stats = await getPlanStats(planId);
+  const rdb = await getClientDb();
   const [bricks, targets] = await Promise.all([
-    db.brick.findMany({
+    rdb.brick.findMany({
       where: { territory: stats.plan.territory },
       select: { code: true, department: true, shape: true },
       orderBy: { code: "asc" },
     }),
-    db.target.findMany({
+    rdb.target.findMany({
       where: { planId: stats.plan.id },
       select: {
         id: true,

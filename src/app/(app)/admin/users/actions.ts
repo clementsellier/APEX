@@ -4,10 +4,11 @@ import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { requireRole } from "@/lib/dal";
+import { requireClientAdmin } from "@/lib/dal";
 import { generateTempPassword, MANAGER_ROLE } from "@/lib/admin-users";
 import { Prisma } from "@/generated/prisma/client";
-import { Locale, Role, UserStatus } from "@/generated/prisma/enums";
+import { Locale, UserStatus } from "@/generated/prisma/enums";
+import { CLIENT_ROLES } from "@/lib/roles";
 
 const optionalText = z
   .string()
@@ -19,10 +20,12 @@ const userSchema = z.object({
   firstName: z.string().trim().min(1).max(100),
   lastName: z.string().trim().min(1).max(100),
   email: z.string().trim().toLowerCase().pipe(z.email()),
-  role: z.enum(Role),
+  // Un admin client ne crée jamais de super admin.
+  role: z.enum(CLIENT_ROLES),
   status: z.enum(UserStatus),
   locale: z.enum(Locale),
   team: optionalText,
+  // Ignoré : le compte est toujours rattaché au client de l'administrateur.
   clientId: optionalText,
   primaryRegion: optionalText,
   primaryTerritory: optionalText,
@@ -73,8 +76,10 @@ function parseForm(formData: FormData) {
 async function checkRules(
   data: z.infer<typeof userSchema>,
   userId: string | null,
-  adminId: string,
+  admin: { id: string; clientId: string },
 ): Promise<Partial<Record<UserField | "form", UserError>>> {
+  const adminId = admin.id;
+  data.clientId = admin.clientId;
   const errors: Partial<Record<UserField | "form", UserError>> = {};
 
   if (
@@ -94,7 +99,13 @@ async function checkRules(
     errors.managerId = "managerRequired";
   } else {
     const manager = await db.user.findFirst({
-      where: { id: data.managerId, role: expected, status: "ACTIVE", NOT: { id: userId ?? "" } },
+      where: {
+        id: data.managerId,
+        clientId: admin.clientId,
+        role: expected,
+        status: "ACTIVE",
+        NOT: { id: userId ?? "" },
+      },
       select: { id: true },
     });
     if (!manager) errors.managerId = "managerInvalid";
@@ -102,7 +113,7 @@ async function checkRules(
 
   if (userId) {
     // L'administrateur ne peut pas se retirer ses propres droits.
-    if (userId === adminId && data.role !== "ADMIN") errors.role = "selfRole";
+    if (userId === adminId && data.role !== "CLIENT_ADMIN") errors.role = "selfRole";
     if (userId === adminId && data.status !== "ACTIVE") errors.status = "selfStatus";
 
     // Un manager qui encadre encore des personnes actives ne peut pas être désactivé
@@ -122,11 +133,11 @@ function isUniqueViolation(e: unknown) {
 }
 
 export async function createUser(_prev: UserFormState, formData: FormData): Promise<UserFormState> {
-  const admin = await requireRole("ADMIN");
+  const admin = await requireClientAdmin();
   const parsed = parseForm(formData);
   if (!parsed.data) return { errors: parsed.errors, values: parsed.raw };
 
-  const errors = await checkRules(parsed.data, null, admin.id);
+  const errors = await checkRules(parsed.data, null, admin);
   if (Object.keys(errors).length) return { errors, values: parsed.raw };
 
   const tempPassword = generateTempPassword();
@@ -150,11 +161,14 @@ export async function updateUser(
   _prev: UserFormState,
   formData: FormData,
 ): Promise<UserFormState> {
-  const admin = await requireRole("ADMIN");
+  const admin = await requireClientAdmin();
   const parsed = parseForm(formData);
   if (!parsed.data) return { errors: parsed.errors, values: parsed.raw };
 
-  const errors = await checkRules(parsed.data, userId, admin.id);
+  // On ne modifie qu'un utilisateur de son propre client.
+  if (!(await db.user.findFirst({ where: { id: userId, clientId: admin.clientId } })))
+    return { errors: { form: "failed" }, values: parsed.raw };
+  const errors = await checkRules(parsed.data, userId, admin);
   if (Object.keys(errors).length) return { errors, values: parsed.raw };
 
   try {
@@ -171,14 +185,15 @@ export async function updateUser(
 
 /** Génère un nouveau mot de passe provisoire (affiché une seule fois à l'administrateur). */
 export async function resetPassword(userId: string): Promise<{ tempPassword?: string }> {
-  await requireRole("ADMIN");
+  const admin = await requireClientAdmin();
   const tempPassword = generateTempPassword();
   try {
-    await db.user.update({
-      where: { id: userId },
+    // updateMany : rien n'est modifié si l'utilisateur n'est pas du client de l'administrateur.
+    const { count } = await db.user.updateMany({
+      where: { id: userId, clientId: admin.clientId },
       data: { passwordHash: await bcrypt.hash(tempPassword, 10) },
     });
-    return { tempPassword };
+    return count === 1 ? { tempPassword } : {};
   } catch {
     return {};
   }

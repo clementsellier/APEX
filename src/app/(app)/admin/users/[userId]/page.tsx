@@ -2,9 +2,10 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { requireRole } from "@/lib/dal";
+import { requireClientAdmin } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { getManagerOptions, getTeamOptions } from "@/lib/admin-users";
+import { ImpersonateForm } from "@/components/impersonate-form";
 import { updateUser } from "../actions";
 import { UserForm } from "../user-form";
 import { ResetPassword } from "./reset-password";
@@ -22,11 +23,11 @@ async function EditUserContent({
 }: {
   params: PageProps<"/admin/users/[userId]">["params"];
 }) {
-  const admin = await requireRole("ADMIN");
+  const admin = await requireClientAdmin();
   const { userId } = await params;
   const [user, managers, teams, t, format] = await Promise.all([
-    db.user.findUnique({
-      where: { id: userId },
+    db.user.findFirst({
+      where: { id: userId, clientId: admin.clientId },
       select: {
         id: true,
         firstName: true,
@@ -51,7 +52,7 @@ async function EditUserContent({
         },
       },
     }),
-    getManagerOptions(),
+    getManagerOptions(admin.clientId),
     getTeamOptions(),
     getTranslations("Admin.users"),
     getFormatter(),
@@ -115,6 +116,13 @@ async function EditUserContent({
       />
 
       <ResetPassword userId={user.id} name={user.firstName} />
+
+      {/* Connexion « en tant que » : utilisateurs actifs du client, sauf soi-même. */}
+      {user.id !== admin.id && user.status === "ACTIVE" && !admin.impersonator && (
+        <section className="max-w-3xl rounded-2xl border bg-surface border-black/10 p-5 dark:border-white/10">
+          <ImpersonateForm targetId={user.id} targetName={`${user.firstName} ${user.lastName}`} />
+        </section>
+      )}
     </div>
   );
 }

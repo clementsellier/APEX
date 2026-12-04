@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
-import { requireRole } from "@/lib/dal";
+import { requireClientAdmin } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { TeamForm, TeamRow } from "./team-form";
 
@@ -14,7 +14,7 @@ export default function TeamsPage() {
 }
 
 async function TeamsContent() {
-  await requireRole("ADMIN");
+  await requireClientAdmin();
   const [teams, t] = await Promise.all([
     db.team.findMany({
       select: { name: true, bu: true, _count: { select: { users: true } } },

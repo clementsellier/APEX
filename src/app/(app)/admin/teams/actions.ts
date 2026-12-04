@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { requireRole } from "@/lib/dal";
+import { requireClientAdmin } from "@/lib/dal";
 import { Prisma } from "@/generated/prisma/client";
 
 const teamSchema = z.object({
@@ -31,7 +31,7 @@ const taken = (e: unknown) =>
   e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002";
 
 export async function createTeam(_prev: TeamFormState, formData: FormData): Promise<TeamFormState> {
-  await requireRole("ADMIN");
+  await requireClientAdmin();
   const { raw, parsed } = read(formData);
   if (!parsed.success) return { error: "required", values: raw };
   try {
@@ -49,7 +49,7 @@ export async function updateTeam(
   _prev: TeamFormState,
   formData: FormData,
 ): Promise<TeamFormState> {
-  await requireRole("ADMIN");
+  await requireClientAdmin();
   const { raw, parsed } = read(formData);
   if (!parsed.success) return { error: "required", values: raw };
   try {
@@ -63,7 +63,7 @@ export async function updateTeam(
 
 /** Une équipe encore attribuée à des utilisateurs ne se supprime pas. */
 export async function deleteTeam(name: string): Promise<TeamFormState> {
-  await requireRole("ADMIN");
+  await requireClientAdmin();
   if (await db.user.count({ where: { team: name } })) return { error: "hasUsers" };
   try {
     await db.team.delete({ where: { name } });

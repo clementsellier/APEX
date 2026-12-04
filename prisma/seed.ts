@@ -16,6 +16,9 @@ const db = new PrismaClient({
 // Mot de passe commun à tous les comptes de démo (local uniquement).
 const DEMO_PASSWORD = "apex-demo";
 
+/** Client de démonstration (laboratoire) auquel appartiennent comptes, cycles et utilisateurs. */
+const CLIENT = "CL01";
+
 async function main() {
   // Garde-fou : le seed vide toute la base. Sur une base distante (Supabase…), il faut le demander
   // explicitement avec ALLOW_REMOTE_SEED=1, pour ne jamais effacer des données réelles par erreur.
@@ -30,6 +33,8 @@ async function main() {
 
   // On vide dans l'ordre inverse des dépendances.
   await db.activity.deleteMany();
+  await db.impersonation.deleteMany();
+  await db.accountTeam.deleteMany();
   await db.planEvent.deleteMany();
   await db.targetProduct.deleteMany();
   await db.target.deleteMany();
@@ -45,10 +50,25 @@ async function main() {
   await db.user.updateMany({ data: { managerId: null } });
   await db.user.deleteMany();
   await db.team.deleteMany();
+  await db.client.deleteMany();
+  await db.client.create({
+    data: { id: CLIENT, name: "Laboratoire démo", country: "France", city: "Paris" },
+  });
   await db.team.create({ data: { name: "FRONCO", bu: "Oncologie" } });
 
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
-  const base = { passwordHash, team: "FRONCO", primaryRegion: "Est" };
+  const base = { passwordHash, team: "FRONCO", primaryRegion: "Est", clientId: CLIENT };
+
+  // Super admin : rattaché à aucun client, gère les clients et peut se connecter à leur place.
+  await db.user.create({
+    data: {
+      passwordHash,
+      email: "super@apex.local",
+      firstName: "Super",
+      lastName: "ADMIN",
+      role: "SUPER_ADMIN",
+    },
+  });
 
   // ─── Utilisateurs (un par rôle) ───
   const hq = await db.user.create({
@@ -65,8 +85,8 @@ async function main() {
       ...base,
       email: "admin@apex.local",
       firstName: "Admin",
-      lastName: "APEX",
-      role: "ADMIN",
+      lastName: "CLIENT",
+      role: "CLIENT_ADMIN",
     },
   });
   const teamManager = await db.user.create({
@@ -118,6 +138,7 @@ async function main() {
   // ─── Cycles ───
   const c1 = await db.cycle.create({
     data: {
+      clientId: CLIENT,
       code: "26C1",
       label: "2026 – Cycle 1",
       startDate: new Date("2026-07-01"),
@@ -126,6 +147,7 @@ async function main() {
   });
   const c2 = await db.cycle.create({
     data: {
+      clientId: CLIENT,
       code: "26C2",
       label: "2026 – Cycle 2",
       startDate: new Date("2027-01-01"),
@@ -338,6 +360,7 @@ async function main() {
     const name = s.name ?? `${s.title} ${s.first} ${s.last}`;
     const acc = await db.account.create({
       data: {
+        clientId: CLIENT,
         crmId: `CRM-A-${1000 + i}`,
         type,
         title: s.title,
@@ -423,6 +446,7 @@ async function main() {
     ].map(([name, first, last, spe, place], i) =>
       db.account.create({
         data: {
+          clientId: CLIENT,
           crmId: `CRM-A-${2000 + i}`,
           type: "HCP",
           title: "Dr",
@@ -493,6 +517,20 @@ async function main() {
       accountId: accounts[last],
       userId: arnaud.id,
     })),
+  });
+
+  // ─── Activité de l'équipe sur quelques PDS (affichée à l'ajout de cibles) ───
+  await db.accountTeam.createMany({
+    data: Object.values(accounts)
+      .slice(0, 8)
+      .map((accountId, i) => ({
+        accountId,
+        team: "FRONCO",
+        nbCall: 2 + ((i * 3) % 7),
+        lastCallDate: new Date(Date.UTC(2026, 5, 3 + i * 3)),
+        nbAprvdEmail: i % 4,
+        nbEvtAtt: i % 2,
+      })),
   });
 
   const counts = {

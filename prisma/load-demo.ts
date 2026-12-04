@@ -24,6 +24,9 @@ const db = new PrismaClient({
 const BATCH = 1000;
 const TEAM = "CARDIO SPE";
 const ADMIN_EMAIL = "admin@labodemo1.demo";
+const SUPER_EMAIL = "super@labodemo1.demo";
+/** Client (laboratoire) auquel le jeu de démo est rattaché. */
+const CLIENT = "CL01";
 // Couleurs nommées du fichier → codes hexadécimaux.
 const COLORS: Record<string, string> = {
   GREEN: "#2E7D32",
@@ -119,11 +122,18 @@ async function main() {
   const regionBySector = new Map(secto.map((s) => [s.Secteur, s.Region]));
   console.log(`  UGA : ${ugaRows.length}${shapes ? " (avec contours)" : " (sans contour)"}`);
 
+  await db.client.upsert({
+    where: { id: CLIENT },
+    create: { id: CLIENT, name: "Labo démo 1", country: "France" },
+    update: {},
+  });
+
   // ─── Cycle 2026 ───
   const start = plans[0]?.["start date"] || "2026-01-01";
   const end = plans[0]?.["end date"] || "2026-12-31";
   const cycle = await db.cycle.create({
     data: {
+      clientId: CLIENT,
       code: `${start.slice(2, 4)}C1`,
       label: `${start.slice(0, 4)} – Cycle annuel`,
       startDate: new Date(`${start}T00:00:00Z`),
@@ -154,6 +164,7 @@ async function main() {
     const role: Role = manager ? "FIELD_MANAGER" : "FIELD_USER";
     const created = await db.user.create({
       data: {
+        clientId: CLIENT,
         crmId: u.USRer_crmid || null,
         email: email(u.email),
         passwordHash: await hash(u.password || demoPassword),
@@ -181,11 +192,21 @@ async function main() {
       passwordHash: await hash(demoPassword),
       firstName: "Admin",
       lastName: "DEMO",
-      role: "ADMIN",
+      role: "CLIENT_ADMIN",
       team: TEAM,
+      clientId: CLIENT,
     },
   });
-  console.log(`  Utilisateurs : ${users.length} + 1 administrateur`);
+  await db.user.create({
+    data: {
+      email: SUPER_EMAIL,
+      passwordHash: await hash(demoPassword),
+      firstName: "Super",
+      lastName: "ADMIN",
+      role: "SUPER_ADMIN",
+    },
+  });
+  console.log(`  Utilisateurs : ${users.length} + 1 admin client + 1 super admin`);
 
   // ─── PDS, adresses et qualifications ───
   const knownBricks = new Set(ugaRows.map((r) => r.code));
@@ -195,6 +216,7 @@ async function main() {
     async (chunk) => {
       const created = await db.account.createManyAndReturn({
         data: chunk.map((h) => ({
+          clientId: CLIENT,
           crmId: h["CRM CODE"],
           type: "HCP" as const,
           title: title(h.SALUTATION),

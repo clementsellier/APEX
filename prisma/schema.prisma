@@ -20,8 +20,9 @@ enum Role {
   FIELD_USER // délégué terrain
   FIELD_MANAGER // manager terrain : valide les plans
   TEAM_MANAGER // manager d'équipe : stats de son équipe
-  HQ_USER // siège : lecture de tous les plans
-  ADMIN // gestionnaire de l'application (back-office)
+  HQ_USER // siège : lecture de tous les plans de son client
+  CLIENT_ADMIN // administrateur d'un client : back-office limité à son client
+  SUPER_ADMIN // administrateur de la plateforme : clients, connexion en tant qu'un utilisateur
 }
 
 enum UserStatus {
@@ -34,6 +35,33 @@ enum Locale {
   en
 }
 
+// ─── Clients (laboratoires) ──────────────────────────────────────────────────
+// Chaque client a ses utilisateurs, ses cycles et ses PDS. Le cloisonnement est vérifié dans le
+// code ET par la base (RLS, voir la migration clients_and_rls) pour l'affichage des plans.
+
+enum ClientStatus {
+  ACTIVE
+  INACTIVE
+}
+
+model Client {
+  id           String       @id // identifiant choisi, ex. "CL01"
+  name         String // nom de la société
+  country      String?
+  addressLine1 String?
+  addressLine2 String?
+  postalCode   String?
+  city         String?
+  status       ClientStatus @default(ACTIVE)
+
+  users    User[]
+  cycles   Cycle[]
+  accounts Account[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
 model User {
   id               String     @id @default(cuid())
   crmId            String?    @unique
@@ -44,8 +72,9 @@ model User {
   role             Role
   status           UserStatus @default(ACTIVE)
   locale           Locale     @default(fr)
-  // Client (laboratoire) auquel appartient le compte : un administrateur ne voit que ses cycles.
+  // Client (laboratoire) du compte. Vide uniquement pour un super admin.
   clientId         String?
+  client           Client?    @relation(fields: [clientId], references: [id], onUpdate: Cascade)
   team             String? // libellé de l'équipe, ex. "FRONCO" (référentiel Team)
   teamRef          Team?      @relation(fields: [team], references: [name], onUpdate: Cascade)
   primaryRegion    String?
@@ -61,8 +90,31 @@ model User {
   planEvents PlanEvent[]
   activities Activity[]
 
+  impersonations Impersonation[] @relation("ImpersonationActor")
+  impersonatedBy Impersonation[] @relation("ImpersonationTarget")
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([clientId])
+}
+
+// Journal des connexions « en tant que » : qui, pour qui, pourquoi, quand. Une ligne est créée
+// avant le changement de session et sert de jeton à usage unique (voir src/auth.ts).
+model Impersonation {
+  id        String    @id @default(cuid())
+  actorId   String
+  actor     User      @relation("ImpersonationActor", fields: [actorId], references: [id])
+  targetId  String
+  target    User      @relation("ImpersonationTarget", fields: [targetId], references: [id])
+  reason    String
+  createdAt DateTime  @default(now())
+  // Renseigné quand la session bascule réellement (le jeton ne sert qu'une fois).
+  startedAt DateTime?
+  endedAt   DateTime?
+
+  @@index([actorId, createdAt])
+  @@index([targetId, createdAt])
 }
 
 // Équipes proposées à la création d'un utilisateur : libellé de l'équipe et de sa BU.
@@ -77,7 +129,8 @@ model Team {
 model Cycle {
   id        String   @id @default(cuid())
   code      String   @unique // ex. "26C2" = 2026, cycle 2
-  clientId  String? // client propriétaire du cycle (repris de l'administrateur qui le crée)
+  clientId  String // client propriétaire du cycle (repris de l'administrateur qui le crée)
+  client    Client   @relation(fields: [clientId], references: [id], onUpdate: Cascade)
   label     String?
   startDate DateTime @db.Date
   endDate   DateTime @db.Date
@@ -191,7 +244,10 @@ enum AccountType {
 
 model Account {
   id        String      @id @default(cuid())
-  crmId     String?     @unique
+  // Chaque client a ses propres PDS : l'identifiant CRM est unique par client.
+  clientId  String
+  client    Client      @relation(fields: [clientId], references: [id], onUpdate: Cascade)
+  crmId     String?
   type      AccountType
   title     String? // "Dr", "Pr"
   firstName String?
@@ -204,9 +260,12 @@ model Account {
 
   addresses  Address[]
   qualifs    AccountQualif[]
+  teamStats  AccountTeam[]
   targets    Target[]
   activities Activity[]
 
+  @@unique([clientId, crmId])
+  @@index([clientId, brickCode])
   @@index([brickCode])
 }
 
@@ -233,6 +292,21 @@ model AccountQualif {
   color     String? // code couleur hexa, ex. "#E4572E"
 
   @@unique([team, accountId, label])
+}
+
+// Activité d'un PDS par équipe (importée du CRM) : affichée quand on cherche un médecin.
+model AccountTeam {
+  id           String    @id @default(cuid())
+  accountId    String
+  account      Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  team         String
+  nbCall       Int       @default(0) // nombre de visites
+  lastCallDate DateTime? @db.Date // date de la dernière visite
+  nbAprvdEmail Int       @default(0) // e-mails approuvés
+  nbEvtAtt     Int       @default(0) // participations à des événements
+  updatedAt    DateTime  @default(now()) @updatedAt
+
+  @@unique([accountId, team])
 }
 
 // ─── Géographie et KPI ───────────────────────────────────────────────────────

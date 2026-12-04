@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ROLES } from "@/lib/roles";
+import { CLIENT_ROLES } from "@/lib/roles";
 
 /** Filtres de la liste, reflétés dans l'URL (partageable, conservée au retour arrière). */
 export function UserFilters({ q, role, status }: { q: string; role: string; status: string }) {
@@ -48,7 +48,7 @@ export function UserFilters({ q, role, status }: { q: string; role: string; stat
         className={field}
       >
         <option value="">{t("Admin.users.allRoles")}</option>
-        {ROLES.map((r) => (
+        {CLIENT_ROLES.map((r) => (
           <option key={r} value={r}>
             {t(`Roles.${r}`)}
           </option>

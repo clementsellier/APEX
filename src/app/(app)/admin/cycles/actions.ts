@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { requireRole } from "@/lib/dal";
+import { requireClientAdmin } from "@/lib/dal";
 import { cycleScope } from "@/lib/client-scope";
 import { Prisma } from "@/generated/prisma/client";
 
@@ -42,7 +42,7 @@ export type CycleFormState = {
 const toDate = (s: string) => new Date(`${s}T00:00:00Z`);
 
 async function save(cycleId: string | null, formData: FormData): Promise<CycleFormState> {
-  const admin = await requireRole("ADMIN");
+  const admin = await requireClientAdmin();
   const scope = cycleScope(admin);
   // Un administrateur ne modifie que les cycles de son client.
   if (cycleId && !(await db.cycle.findFirst({ where: { id: cycleId, ...scope } }))) {
@@ -103,7 +103,7 @@ export async function updateCycle(cycleId: string, _prev: CycleFormState, formDa
 
 /** Suppression d'un cycle sans plan (erreur de saisie). Un cycle utilisé ne se supprime pas. */
 export async function deleteCycle(cycleId: string): Promise<CycleFormState> {
-  const admin = await requireRole("ADMIN");
+  const admin = await requireClientAdmin();
   if (!(await db.cycle.findFirst({ where: { id: cycleId, ...cycleScope(admin) } }))) {
     return { errors: { form: "failed" } };
   }

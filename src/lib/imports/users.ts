@@ -32,7 +32,7 @@ const columns: Column[] = [
     key: "role",
     headers: ["ROLE"],
     required: true,
-    help: "DELEGUE, MANAGER_TERRAIN, MANAGER_EQUIPE, SIEGE ou ADMIN.",
+    help: "DELEGUE, MANAGER_TERRAIN, MANAGER_EQUIPE, SIEGE ou ADMIN_CLIENT.",
     example: "DELEGUE",
   },
   {
@@ -50,7 +50,7 @@ const columns: Column[] = [
   {
     key: "client",
     headers: ["CLIENT", "ID_CLIENT", "CLIENT_ID"],
-    help: "Identifiant du client (laboratoire). Par défaut : celui de l'administrateur.",
+    help: "Identifiant du client (laboratoire). Facultatif : toujours celui de l'administrateur.",
     example: "LABO1",
   },
   { key: "region", headers: ["REGION"], help: "Région.", example: "Est" },
@@ -85,12 +85,15 @@ const ROLE_ALIASES: Record<string, Role> = {
   HQUSER: "HQ_USER",
   SIEGE: "HQ_USER",
   HQ: "HQ_USER",
-  ADMIN: "ADMIN",
-  ADMINISTRATEUR: "ADMIN",
+  ADMIN: "CLIENT_ADMIN",
+  ADMINCLIENT: "CLIENT_ADMIN",
+  CLIENTADMIN: "CLIENT_ADMIN",
+  ADMINISTRATEUR: "CLIENT_ADMIN",
 };
 // Les managers sont traités avant les personnes qu'ils encadrent.
 const RANK: Record<Role, number> = {
-  ADMIN: 0,
+  SUPER_ADMIN: 0,
+  CLIENT_ADMIN: 0,
   HQ_USER: 0,
   TEAM_MANAGER: 1,
   FIELD_MANAGER: 2,
@@ -106,7 +109,7 @@ export type UserItem = {
     lastName: string;
     role: Role;
     team: string | null;
-    clientId: string | null;
+    clientId: string;
     primaryRegion: string | null;
     primaryTerritory: string | null;
     locale: Locale;
@@ -118,7 +121,7 @@ const nil = (v: string | undefined) => (v ? v : null);
 
 export const usersImporter: Importer<UserItem> = {
   columns,
-  async analyze({ db, adminId }, rows) {
+  async analyze({ db, adminId, clientId }, rows) {
     const issues: ImportIssue[] = [];
     const existing = await db.user.findMany({
       select: { id: true, email: true, role: true, status: true, clientId: true },
@@ -172,7 +175,17 @@ export const usersImporter: Importer<UserItem> = {
         err("territoryRequired");
         continue;
       }
-      if (admin && email === admin.email && (role !== "ADMIN" || status !== "ACTIVE")) {
+      // Une adresse déjà prise dans un autre client (ou par un super admin) ne peut pas être reprise.
+      const current = dbByEmail.get(email);
+      if (current && (current.clientId !== clientId || current.role === "SUPER_ADMIN")) {
+        err("otherClient", email);
+        continue;
+      }
+      if (v.client && v.client.toUpperCase() !== clientId.toUpperCase()) {
+        err("otherClient", v.client);
+        continue;
+      }
+      if (admin && email === admin.email && (role !== "CLIENT_ADMIN" || status !== "ACTIVE")) {
         err("selfChange");
         continue;
       }
@@ -190,7 +203,7 @@ export const usersImporter: Importer<UserItem> = {
           lastName: v.lastName,
           role,
           team: nil(v.team),
-          clientId: nil(v.client) ?? admin?.clientId ?? null,
+          clientId,
           primaryRegion: nil(v.region),
           primaryTerritory: v.territory ? v.territory.toUpperCase() : null,
           locale,
@@ -201,7 +214,9 @@ export const usersImporter: Importer<UserItem> = {
 
     // Seconde passe : le manager doit exister (en base ou dans le fichier) avec le rôle attendu.
     const roleAfterImport = new Map(
-      existing.map((u) => [u.email, { role: u.role, status: u.status }]),
+      existing
+        .filter((u) => u.clientId === clientId)
+        .map((u) => [u.email, { role: u.role, status: u.status }]),
     );
     for (const p of parsed)
       roleAfterImport.set(p.email, { role: p.data.role, status: p.data.status });

@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
-import { requireRole } from "@/lib/dal";
+import { requireClientAdmin } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { IMPORT_KINDS } from "@/lib/imports";
 import { ExportCard } from "./export-card";
@@ -16,10 +16,14 @@ export default function DataPage() {
 }
 
 async function DataContent() {
-  await requireRole("ADMIN");
+  const admin = await requireClientAdmin();
   const [t, cycles] = await Promise.all([
     getTranslations("Admin.data"),
-    db.cycle.findMany({ select: { code: true }, orderBy: { startDate: "desc" } }),
+    db.cycle.findMany({
+      where: { clientId: admin.clientId },
+      select: { code: true },
+      orderBy: { startDate: "desc" },
+    }),
   ]);
 
   return (

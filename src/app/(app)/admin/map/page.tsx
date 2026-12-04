@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
-import { requireRole } from "@/lib/dal";
+import { requireClientAdmin } from "@/lib/dal";
 import { getAdminMap } from "@/lib/admin-map";
 import { AdminMap } from "./admin-map";
 import { UgaImport } from "./uga-import";
@@ -15,9 +15,9 @@ export default function AdminMapPage() {
 }
 
 async function AdminMapContent() {
-  await requireRole("ADMIN");
+  const admin = await requireClientAdmin();
   const [{ zones, sectors, withoutShape, total }, t] = await Promise.all([
-    getAdminMap(),
+    getAdminMap(admin.clientId),
     getTranslations("Admin.map"),
   ]);
 

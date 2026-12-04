@@ -51,10 +51,10 @@ export type QualifItem = {
 
 export const qualifsImporter: Importer<QualifItem> = {
   columns,
-  async analyze({ db }, rows) {
+  async analyze({ db, clientId }, rows) {
     const issues: ImportIssue[] = [];
     const accounts = await db.account.findMany({
-      where: { crmId: { in: rows.map((r) => r.values.crmId).filter(Boolean) } },
+      where: { clientId, crmId: { in: rows.map((r) => r.values.crmId).filter(Boolean) } },
       select: { id: true, crmId: true, qualifs: { select: { team: true, label: true } } },
     });
     const byCrm = new Map(accounts.map((a) => [a.crmId!, a]));

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { requireRole } from "@/lib/dal";
+import { requireClientAdmin } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { cycleScope } from "@/lib/client-scope";
 import { createCycle } from "./actions";
@@ -23,7 +23,7 @@ const PHASE_STYLE = {
 };
 
 async function CyclesContent() {
-  const admin = await requireRole("ADMIN");
+  const admin = await requireClientAdmin();
   const [cycles, t, format] = await Promise.all([
     db.cycle.findMany({
       where: cycleScope(admin),

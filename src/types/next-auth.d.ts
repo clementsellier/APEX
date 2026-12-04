@@ -14,6 +14,10 @@ declare module "next-auth" {
       role: Role;
       firstName: string;
       locale: "fr" | "en";
+      /** Connexion « en tant que » : administrateur réellement connecté. */
+      actorId?: string;
+      /** Fin automatique de la connexion « en tant que » (ms depuis 1970). */
+      impersonationExp?: number;
     } & DefaultSession["user"];
   }
 }
@@ -24,5 +28,8 @@ declare module "@auth/core/jwt" {
     role?: Role;
     firstName?: string;
     locale?: "fr" | "en";
+    actorId?: string;
+    impersonationId?: string;
+    impersonationExp?: number;
   }
 }

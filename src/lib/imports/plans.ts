@@ -68,24 +68,26 @@ export type PlanItem = {
 
 export const plansImporter: Importer<PlanItem> = {
   columns,
-  async analyze({ db, adminId }, rows) {
+  async analyze({ db, clientId }, rows) {
     const issues: ImportIssue[] = [];
-    // Seuls les cycles du client de l'administrateur sont utilisables.
-    const admin = await db.user.findUnique({ where: { id: adminId }, select: { clientId: true } });
+    // Cycles, délégués et PDS : uniquement ceux du client de l'administrateur.
     const [cycles, users, accounts, plans] = await Promise.all([
-      db.cycle.findMany({
-        where: admin?.clientId ? { clientId: admin.clientId } : {},
-        select: { id: true, code: true },
-      }),
+      db.cycle.findMany({ where: { clientId }, select: { id: true, code: true } }),
       db.user.findMany({
-        where: { email: { in: [...new Set(rows.map((r) => r.values.owner?.toLowerCase()))] } },
+        where: {
+          clientId,
+          email: { in: [...new Set(rows.map((r) => r.values.owner?.toLowerCase()))] },
+        },
         select: { id: true, email: true, role: true, team: true, primaryTerritory: true },
       }),
       db.account.findMany({
-        where: { crmId: { in: rows.map((r) => r.values.crmId).filter(Boolean) } },
+        where: { clientId, crmId: { in: rows.map((r) => r.values.crmId).filter(Boolean) } },
         select: { id: true, crmId: true, brick: { select: { territory: true } } },
       }),
-      db.plan.findMany({ select: { id: true, ownerId: true, cycleId: true, status: true } }),
+      db.plan.findMany({
+        where: { cycle: { clientId } },
+        select: { id: true, ownerId: true, cycleId: true, status: true },
+      }),
     ]);
     const cycleByCode = new Map(cycles.map((c) => [c.code, c.id]));
     const userByEmail = new Map(users.map((u) => [u.email, u]));

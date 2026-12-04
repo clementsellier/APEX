@@ -79,6 +79,21 @@ Applique les migrations existantes (`prisma migrate deploy`), sans rien génére
 - **Mot de passe** : en cas de fuite, le changer dans **Database → Settings** puis mettre à jour
   les deux URL.
 
+## 8. Clients et cloisonnement
+
+- **Migrations `client_admin_roles` et `clients_and_rls`** : l'ancien rôle `ADMIN` devient
+  `CLIENT_ADMIN` ; les admins sans client deviennent `SUPER_ADMIN`. Une table `Client` est créée ;
+  les cycles, PDS et utilisateurs sans client sont rattachés au client existant (ou à `CL01`,
+  « Client par défaut », à renommer ensuite dans **Super admin → Clients**).
+- **RLS en lecture** : la migration crée le rôle `apex_reader` (sans connexion, lecture seule) et
+  l'accorde au compte qui l'exécute (`postgres` sur Supabase). L'affichage des plans passe par ce
+  rôle, avec le client de l'utilisateur : la base ne renvoie que les lignes de ce client, même si
+  un filtre manquait dans le code. Si la migration échoue sur `GRANT apex_reader`, l'exécuter avec
+  le compte `postgres` (URL `DIRECT_URL`).
+- **Connexion « en tant que »** : réservée au super admin (tous les clients) et aux admins client
+  (leur client). Motif obligatoire, journal dans **Super admin → Journal**, 1 h au plus, jamais
+  vers un super admin ni vers un compte ou un client inactif.
+
 ## Revenir à la base locale
 
 Remettre l'URL locale dans `DATABASE_URL`, commenter `DIRECT_URL` et `DATABASE_CA_CERT`, puis

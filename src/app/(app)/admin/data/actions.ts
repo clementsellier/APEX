@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { requireRole } from "@/lib/dal";
+import { requireClientAdmin } from "@/lib/dal";
 import { IMPORTERS, isImportKind } from "@/lib/imports";
 import { ImportFileError, readTable } from "@/lib/imports/table";
 import type { ImportPreview } from "@/lib/imports/types";
@@ -16,13 +16,15 @@ export type ImportResult =
  * Avec `apply=1` : le fichier est relu, réanalysé, puis les lignes valides sont enregistrées.
  */
 export async function runImport(kind: string, formData: FormData): Promise<ImportResult> {
-  const admin = await requireRole("ADMIN");
+  const admin = await requireClientAdmin();
   if (!isImportKind(kind)) return { ok: false, error: "failed" };
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) return { ok: false, error: "noFile" };
 
+  if (!admin.clientId) return { ok: false, error: "failed" };
+
   const importer = IMPORTERS[kind];
-  const ctx = { db, adminId: admin.id };
+  const ctx = { db, adminId: admin.id, clientId: admin.clientId };
   try {
     const rows = await readTable(
       { name: file.name, data: await file.arrayBuffer() },

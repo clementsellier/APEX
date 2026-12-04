@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { requireRole } from "@/lib/dal";
+import { requireClientAdmin } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { cycleScope } from "@/lib/client-scope";
 import { STATUS_STYLE } from "@/components/plans-overview/overview";
@@ -39,7 +39,7 @@ async function AdminPlansContent({
 }: {
   searchParams: PageProps<"/admin/plans">["searchParams"];
 }) {
-  const admin = await requireRole("ADMIN");
+  const admin = await requireClientAdmin();
   const params = await searchParams;
   const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : "");
 
@@ -65,7 +65,7 @@ async function AdminPlansContent({
   const plans =
     cycle && team
       ? await db.plan.findMany({
-          where: { cycleId: cycle.id, owner: { team } },
+          where: { cycleId: cycle.id, owner: { team, clientId: admin.clientId } },
           select: {
             id: true,
             name: true,

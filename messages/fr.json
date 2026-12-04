@@ -25,7 +25,8 @@
     "FIELD_MANAGER": "Manager terrain",
     "TEAM_MANAGER": "Manager d'équipe",
     "HQ_USER": "Siège",
-    "ADMIN": "Administrateur"
+    "CLIENT_ADMIN": "Admin client",
+    "SUPER_ADMIN": "Super admin"
   },
   "Home": {
     "hello": "Bonjour, {name}",
@@ -126,7 +127,8 @@
       "specialty": "Spécialité",
       "place": "Lieu",
       "lastCycle": "Activité {cycle}",
-      "lastCall": "Dernière visite"
+      "lastCall": "Dernière visite",
+      "teamActivity": "Historique {team}"
     },
     "short": {
       "call": "Vis.",
@@ -143,7 +145,8 @@
     "undo": "Annuler",
     "empty": "Aucun PDS ne correspond à ces filtres.",
     "emptyAll": "Tous ces comptes de votre secteur sont déjà dans le plan.",
-    "error": "L'opération a échoué. Rechargez la page et réessayez."
+    "error": "L'opération a échoué. Rechargez la page et réessayez.",
+    "teamActivityHint": "Activité cumulée du PDS pour l'équipe {team} (CRM) : visites, événements, e-mails approuvés"
   },
   "Submit": {
     "button": "Envoyer au manager",
@@ -600,6 +603,10 @@
           "title": "Qualifications des PDS",
           "intro": "Qualifications par équipe (potentiel, HTA…) avec leur couleur. À importer après les PDS."
         },
+        "accountTeams": {
+          "title": "Activité des PDS par équipe",
+          "intro": "Par PDS et par équipe : nombre de visites, date de la dernière visite, e-mails approuvés, événements. Affichée au délégué quand il cherche un PDS. À importer après les PDS."
+        },
         "users": {
           "title": "Utilisateurs",
           "intro": "Clé : e-mail. Les nouveaux comptes n'ont pas de mot de passe : générez-le depuis la fiche de l'utilisateur."
@@ -642,7 +649,10 @@
         "planLocked": "Plan déjà envoyé ou validé, non modifié : {value}.",
         "invalidGoal": "Objectifs invalides : {value} (entiers de 0 à 99).",
         "outsideTerritory": "PDS hors du secteur du délégué : {value}.",
-        "newTeam": "Équipe absente du référentiel, elle sera créée : {value}."
+        "newTeam": "Équipe absente du référentiel, elle sera créée : {value}.",
+        "otherClient": "Adresse ou client d'un autre client : {value}.",
+        "invalidNumber": "Nombre invalide : « {value} » (entier attendu).",
+        "invalidDate": "Date invalide : « {value} » (AAAA-MM-JJ ou JJ/MM/AAAA)."
       },
       "export": {
         "title": "Export des plans pour le CRM",
@@ -803,5 +813,124 @@
       "aemail": "E-mails"
     },
     "details": "Voir le détail par UGA"
+  },
+  "Impersonation": {
+    "banner": "Connecté en tant que {name} ({role}) — session de {actor}, fin automatique à {time}.",
+    "stop": "Revenir à mon compte",
+    "open": "Se connecter en tant que…",
+    "title": "Se connecter en tant que {name}",
+    "intro": "Vous verrez l'application exactement comme cet utilisateur, pendant 1 h au plus. La connexion est journalisée avec son motif.",
+    "reason": "Motif",
+    "reasonPlaceholder": "Ex. : assistance demandée par l'utilisateur",
+    "submit": "Se connecter",
+    "cancel": "Annuler",
+    "errors": {
+      "reason": "Indiquez un motif (5 caractères au moins).",
+      "notAllowed": "Vous ne pouvez pas vous connecter en tant que cet utilisateur.",
+      "nested": "Revenez d'abord à votre compte.",
+      "failed": "La connexion a échoué. Réessayez."
+    }
+  },
+  "Super": {
+    "nav": {
+      "label": "Super admin",
+      "clients": "Clients",
+      "users": "Utilisateurs",
+      "log": "Journal"
+    },
+    "clients": {
+      "title": "Clients",
+      "intro": "Laboratoires utilisant APEX : chaque client a ses utilisateurs, ses cycles et ses PDS.",
+      "new": "Nouveau client",
+      "empty": "Aucun client.",
+      "backToList": "← Clients",
+      "col": {
+        "id": "Identifiant",
+        "name": "Société",
+        "country": "Pays",
+        "city": "Ville",
+        "status": "Statut",
+        "users": "Utilisateurs",
+        "admins": "Admins"
+      },
+      "status": {
+        "ACTIVE": "Actif",
+        "INACTIVE": "Inactif"
+      },
+      "field": {
+        "id": "Identifiant client",
+        "name": "Nom de la société",
+        "country": "Pays",
+        "addressLine1": "Adresse (ligne 1)",
+        "addressLine2": "Adresse (ligne 2)",
+        "postalCode": "Code postal",
+        "city": "Ville",
+        "status": "Statut"
+      },
+      "hint": {
+        "id": "Ex. CL01 : lettres, chiffres, _ ou -. Non modifiable ensuite.",
+        "status": "Inactif : plus aucun utilisateur du client ne peut se connecter."
+      },
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "saved": "Client enregistré.",
+      "errors": {
+        "required": "Champ obligatoire.",
+        "idFormat": "Lettres, chiffres, _ ou - (20 caractères au plus).",
+        "idTaken": "Cet identifiant existe déjà.",
+        "failed": "L'enregistrement a échoué."
+      },
+      "admins": {
+        "title": "Admins du client",
+        "intro": "Les admins client gèrent le back-office de leur client et peuvent se connecter en tant que ses utilisateurs.",
+        "none": "Aucun admin client pour l'instant.",
+        "create": "Créer un admin client",
+        "firstName": "Prénom",
+        "lastName": "Nom",
+        "email": "E-mail",
+        "submit": "Créer",
+        "created": "Compte créé. Mot de passe provisoire, à transmettre de façon sûre (affiché une seule fois) :",
+        "errors": {
+          "required": "Prénom, nom et e-mail sont obligatoires.",
+          "invalidEmail": "E-mail invalide.",
+          "emailTaken": "Cet e-mail est déjà utilisé.",
+          "inactiveClient": "Le client est inactif.",
+          "failed": "La création a échoué."
+        }
+      }
+    },
+    "users": {
+      "title": "Utilisateurs",
+      "intro": "Recherchez un utilisateur par e-mail ou par nom pour vous connecter à sa place.",
+      "search": "E-mail, prénom ou nom",
+      "client": "Client",
+      "allClients": "Tous les clients",
+      "submit": "Rechercher",
+      "empty": "Aucun utilisateur ne correspond.",
+      "hint": "Saisissez au moins 2 caractères ou choisissez un client.",
+      "col": {
+        "name": "Nom",
+        "email": "E-mail",
+        "client": "Client",
+        "role": "Rôle",
+        "status": "Statut"
+      },
+      "inactive": "Inactif",
+      "more": "Seuls les 50 premiers résultats sont affichés : affinez la recherche."
+    },
+    "log": {
+      "title": "Journal des connexions « en tant que »",
+      "intro": "Les 100 dernières demandes, de la plus récente à la plus ancienne.",
+      "empty": "Aucune connexion pour l'instant.",
+      "col": {
+        "date": "Date",
+        "actor": "Par",
+        "target": "En tant que",
+        "reason": "Motif",
+        "duration": "Fin"
+      },
+      "notStarted": "non utilisée",
+      "ongoing": "en cours"
+    }
   }
 }

@@ -18,11 +18,14 @@ type Added = { targetId: string } | "pending";
 export function AddTargets({
   planId,
   planName,
+  team,
   previousCycle,
   candidates: initialCandidates,
 }: {
   planId: string;
   planName: string;
+  /** Équipe du délégué : l'activité cumulée affichée est celle de cette équipe. */
+  team: string | null;
   previousCycle: string | null;
   candidates: Candidate[];
 }) {
@@ -232,7 +235,7 @@ export function AddTargets({
       <div className="overflow-x-auto rounded-2xl border bg-surface border-black/10 dark:border-white/10">
         <table
           className="w-full text-left text-sm"
-          style={{ minWidth: 760 + qualifLabels.length * 110 }}
+          style={{ minWidth: 880 + qualifLabels.length * 110 }}
         >
           <thead className="bg-foreground/5 text-foreground/60">
             <tr>
@@ -247,6 +250,9 @@ export function AddTargets({
               ))}
               <th className="px-2 py-2.5 text-center font-medium" colSpan={3}>
                 {t("col.lastCycle", { cycle })}
+              </th>
+              <th className="px-3 py-2.5 font-medium whitespace-nowrap">
+                {t("col.teamActivity", { team: team ?? "—" })}
               </th>
               <th className="px-4 py-2.5 font-medium">{t("col.lastCall")}</th>
               <th className="w-28" />
@@ -291,6 +297,16 @@ export function AddTargets({
                         </span>
                       </td>
                     ))}
+                    <td
+                      className="px-3 py-2.5 text-xs whitespace-nowrap text-foreground/70 tabular-nums"
+                      title={t("teamActivityHint", { team: team ?? "—" })}
+                    >
+                      {c.team
+                        ? (["call", "evtAtt", "aemail"] as const)
+                            .map((key) => `${t(`short.${key}`)} ${c.team![key]}`)
+                            .join(" · ")
+                        : "—"}
+                    </td>
                     <td className="px-4 py-2.5 whitespace-nowrap text-foreground/70">
                       {c.lastCallDate
                         ? format.dateTime(new Date(c.lastCallDate), { dateStyle: "medium" })

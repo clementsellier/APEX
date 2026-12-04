@@ -23,6 +23,7 @@ async function AddTargetContent({
     <AddTargets
       planId={plan.id}
       planName={plan.name}
+      team={plan.team}
       previousCycle={previousCycle}
       candidates={candidates}
     />

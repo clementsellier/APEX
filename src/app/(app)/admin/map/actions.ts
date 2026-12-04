@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { requireRole } from "@/lib/dal";
+import { requireClientAdmin } from "@/lib/dal";
 import {
   applyUgaImport,
   mergeRows,
@@ -56,7 +56,7 @@ async function readFiles(formData: FormData) {
  * `apply=1` : écriture en base. Les fichiers sont renvoyés à chaque étape (rien n'est stocké entre les deux).
  */
 export async function importUga(formData: FormData): Promise<ImportResult> {
-  await requireRole("ADMIN");
+  await requireClientAdmin();
   try {
     const read = await readFiles(formData);
     if ("error" in read) return { ok: false, error: read.error! };
@@ -91,7 +91,7 @@ const changesSchema = z
 export async function saveSectorisation(
   input: z.input<typeof changesSchema>,
 ): Promise<{ ok: boolean; saved?: number }> {
-  await requireRole("ADMIN");
+  await requireClientAdmin();
   const parsed = changesSchema.safeParse(input);
   if (!parsed.success) return { ok: false };
   try {

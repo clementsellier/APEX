@@ -18,7 +18,8 @@ export type ImportPreview = {
   issues: ImportIssue[];
 };
 
-export type ImportContext = { db: PrismaClient; adminId: string };
+/** `clientId` : client de l'administrateur ; tout import est limité à ce client. */
+export type ImportContext = { db: PrismaClient; adminId: string; clientId: string };
 
 /** Un type d'import : colonnes attendues, analyse (sans écrire), puis application. */
 export type Importer<T> = {

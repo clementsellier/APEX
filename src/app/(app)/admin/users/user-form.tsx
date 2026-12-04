@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { useTranslations } from "next-intl";
-import { MANAGER_ROLE, ROLES } from "@/lib/roles";
+import { CLIENT_ROLES, MANAGER_ROLE } from "@/lib/roles";
 import type { Role } from "@/generated/prisma/enums";
 import type { UserError, UserField, UserFormState } from "./actions";
 import { TempPassword } from "./temp-password";
@@ -127,7 +127,7 @@ export function UserForm({
             disabled={isSelf}
             className={INPUT}
           >
-            {ROLES.map((r) => (
+            {CLIENT_ROLES.map((r) => (
               <option key={r} value={r}>
                 {tRoles(r)}
               </option>
@@ -200,7 +200,13 @@ export function UserForm({
           <input name="primaryTerritory" defaultValue={values.primaryTerritory} className={INPUT} />
         </Field>
         <Field label={t("field.clientId")} hint={t("hint.clientId")}>
-          <input name="clientId" defaultValue={values.clientId} className={`${INPUT} font-mono`} />
+          {/* Toujours le client de l'administrateur : affiché pour information, non modifiable. */}
+          <input
+            name="clientId"
+            defaultValue={values.clientId}
+            readOnly
+            className={`${INPUT} font-mono text-foreground/60`}
+          />
         </Field>
       </fieldset>
 

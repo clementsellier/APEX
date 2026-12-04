@@ -21,7 +21,7 @@ export type SectorInfo = {
 };
 
 /** Toutes les UGA avec leur secteur, et les secteurs avec leurs délégués et leur contour. */
-export async function getAdminMap() {
+export async function getAdminMap(clientId: string) {
   const [bricks, reps] = await Promise.all([
     db.brick.findMany({
       select: {
@@ -29,12 +29,12 @@ export async function getAdminMap() {
         department: true,
         territory: true,
         shape: true,
-        _count: { select: { accounts: true } },
+        _count: { select: { accounts: { where: { clientId } } } },
       },
       orderBy: { code: "asc" },
     }),
     db.user.findMany({
-      where: { role: "FIELD_USER", status: "ACTIVE", primaryTerritory: { not: null } },
+      where: { clientId, role: "FIELD_USER", status: "ACTIVE", primaryTerritory: { not: null } },
       select: { firstName: true, lastName: true, primaryTerritory: true },
     }),
   ]);
