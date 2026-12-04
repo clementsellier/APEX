@@ -9,6 +9,7 @@ import { AdminCreateForm } from "../../admin-create-form";
 import { ClientForm } from "../../client-form";
 import { importClientMap } from "../../actions";
 import { UgaImport } from "@/app/(app)/admin/map/uga-import";
+import { MapPreview } from "./map-preview";
 
 export default function ClientPage({ params }: PageProps<"/super/clients/[clientId]">) {
   return (
@@ -26,7 +27,7 @@ async function ClientContent({
   await requireRole("SUPER_ADMIN");
   const { clientId } = await params;
   const id = decodeURIComponent(clientId);
-  const [client, admins, zones, accounts, t] = await Promise.all([
+  const [client, admins, zones, accounts, users, t] = await Promise.all([
     db.client.findUnique({ where: { id } }),
     db.user.findMany({
       where: { clientId: id, role: "CLIENT_ADMIN" },
@@ -37,15 +38,24 @@ async function ClientContent({
       by: ["territory"],
       where: { clientId: id },
       _count: { _all: true, shape: true },
+      _max: { updatedAt: true },
     }),
     db.account.groupBy({
       by: ["clientId"],
       where: { clientId: id },
       _count: { _all: true, brickCode: true },
     }),
+    db.user.aggregate({ where: { clientId: id }, _max: { updatedAt: true } }),
     getTranslations("Super.clients"),
   ]);
   if (!client) notFound();
+  // Version de la carte (clé du cache navigateur de l'aperçu) : zones, PDS rattachés, délégués.
+  const mapVersion = [
+    zones.reduce((s, z) => s + z._count._all, 0),
+    Math.max(0, ...zones.map((z) => z._max.updatedAt?.getTime() ?? 0)),
+    accounts[0]?._count.brickCode ?? 0,
+    users._max.updatedAt?.getTime() ?? 0,
+  ].join("-");
 
   return (
     <div className="flex flex-col gap-8">
@@ -120,6 +130,7 @@ async function ClientContent({
             })}
           </p>
         </div>
+        <MapPreview clientId={client.id} version={mapVersion} />
         <UgaImport action={importClientMap.bind(null, client.id)} />
       </section>
     </div>

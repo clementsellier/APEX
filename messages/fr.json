@@ -900,7 +900,9 @@
       },
       "map": {
         "title": "Carte et sectorisation",
-        "stats": "{zones, plural, =0 {Aucune zone} one {# zone} other {# zones}} ({shapes} avec contour), {sectors, plural, =0 {aucun secteur} one {# secteur} other {# secteurs}} · {accounts} PDS dont {located} rattachés à une zone. Le fichier GeoJSON (et la liste Excel facultative) ne concerne que ce client."
+        "stats": "{zones, plural, =0 {Aucune zone} one {# zone} other {# zones}} ({shapes} avec contour), {sectors, plural, =0 {aucun secteur} one {# secteur} other {# secteurs}} · {accounts} PDS dont {located} rattachés à une zone. Le fichier GeoJSON (et la liste Excel facultative) ne concerne que ce client.",
+        "loading": "Chargement de l'aperçu de la carte…",
+        "failed": "L'aperçu de la carte n'a pas pu être chargé."
       }
     },
     "users": {

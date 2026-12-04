@@ -95,3 +95,66 @@ export async function getAdminMap(clientId: string) {
     total: bricks.length,
   };
 }
+
+/** Zones compactées pour l'aperçu du super admin (TopoJSON : frontières communes et coordonnées entières). */
+export type MapTopology = {
+  /** Objet « zones » : une géométrie par zone, propriétés c (code), d (département), s (secteur), a (PDS). */
+  topology: unknown;
+  sectors: Omit<SectorInfo, "outline">[];
+  withoutShape: number;
+  total: number;
+};
+
+/**
+ * Carte d'un client sous forme de TopoJSON : ~3 à 5 fois plus léger que le GeoJSON des contours,
+ * et le navigateur reconstruit lui-même les contours des secteurs (fusion des zones).
+ */
+export async function getMapTopology(clientId: string): Promise<MapTopology> {
+  const [bricks, reps] = await Promise.all([
+    db.brick.findMany({
+      where: { clientId },
+      select: {
+        code: true,
+        department: true,
+        territory: true,
+        shape: true,
+        _count: { select: { accounts: true } },
+      },
+      orderBy: { code: "asc" },
+    }),
+    db.user.findMany({
+      where: { clientId, role: "FIELD_USER", status: "ACTIVE", primaryTerritory: { not: null } },
+      select: { firstName: true, lastName: true, primaryTerritory: true },
+    }),
+  ]);
+
+  const features: Feature[] = bricks
+    .filter((b) => b.shape)
+    .map((b) => ({
+      type: "Feature",
+      geometry: b.shape as unknown as Geometry,
+      properties: { c: b.code, d: b.department, s: b.territory, a: b._count.accounts },
+    }));
+  // Quantification 1e5 : précision ~1 m sur la France, largement suffisante pour l'affichage.
+  const collection: FeatureCollection = { type: "FeatureCollection", features };
+  const topo = topology({ zones: collection }, 1e5);
+
+  const sectors = new Map<string, Omit<SectorInfo, "outline">>();
+  for (const b of bricks) {
+    if (!b.territory) continue;
+    const s = sectors.get(b.territory) ?? { code: b.territory, zones: 0, accounts: 0, reps: [] };
+    s.zones += 1;
+    s.accounts += b._count.accounts;
+    sectors.set(b.territory, s);
+  }
+  for (const r of reps) {
+    sectors.get(r.primaryTerritory!)?.reps.push(`${r.firstName} ${r.lastName}`);
+  }
+
+  return {
+    topology: topo,
+    sectors: [...sectors.values()].sort((a, b) => a.code.localeCompare(b.code)),
+    withoutShape: bricks.filter((b) => !b.shape).length,
+    total: bricks.length,
+  };
+}
