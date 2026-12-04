@@ -8,8 +8,83 @@ import { createTeam, deleteTeam, updateTeam, type TeamFormState } from "./action
 const INPUT =
   "h-10 w-full rounded-lg border border-black/15 bg-transparent px-3 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 dark:border-white/20";
 
+const NEW = "__new__";
+
+/**
+ * Choix de la BU : liste déroulante des BU déjà utilisées par le client, ou saisie d'une nouvelle
+ * (option « Nouvelle BU… », qui remplace la liste par un champ texte).
+ */
+function BuSelect({
+  options,
+  defaultValue,
+  form,
+}: {
+  options: string[];
+  defaultValue: string;
+  form?: string;
+}) {
+  const t = useTranslations("Admin.teams");
+  const [custom, setCustom] = useState(false);
+  const [value, setValue] = useState(defaultValue);
+  if (custom) {
+    return (
+      <div className="flex gap-1">
+        <input
+          form={form}
+          name="bu"
+          autoFocus
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          aria-label={t("field.bu")}
+          placeholder={t("hint.bu")}
+          className={INPUT}
+        />
+        <button
+          type="button"
+          onClick={() => {
+            setCustom(false);
+            setValue(defaultValue);
+          }}
+          title={t("bu.backToList")}
+          aria-label={t("bu.backToList")}
+          className="h-10 shrink-0 rounded-full px-3 text-sm text-foreground/60 transition hover:bg-foreground/10"
+        >
+          ✕
+        </button>
+      </div>
+    );
+  }
+  // La valeur actuelle reste proposée même si elle n'est plus utilisée ailleurs.
+  const list = [...new Set([...options, ...(defaultValue ? [defaultValue] : [])])].sort((a, b) =>
+    a.localeCompare(b),
+  );
+  return (
+    <select
+      form={form}
+      name="bu"
+      value={value}
+      onChange={(e) => {
+        if (e.target.value === NEW) {
+          setCustom(true);
+          setValue("");
+        } else setValue(e.target.value);
+      }}
+      aria-label={t("field.bu")}
+      className={`${INPUT} [&>option]:bg-background`}
+    >
+      <option value="">{t("bu.none")}</option>
+      {list.map((bu) => (
+        <option key={bu} value={bu}>
+          {bu}
+        </option>
+      ))}
+      <option value={NEW}>{t("bu.new")}</option>
+    </select>
+  );
+}
+
 /** Création d'une équipe. */
-export function TeamForm() {
+export function TeamForm({ buOptions }: { buOptions: string[] }) {
   const t = useTranslations("Admin.teams");
   const [state, action, pending] = useActionState(createTeam, {});
   // Après une création réussie, on vide le formulaire en le recréant.
@@ -38,12 +113,7 @@ export function TeamForm() {
       </label>
       <label className="flex flex-col gap-1.5">
         <span className="text-sm font-medium">{t("field.bu")}</span>
-        <input
-          name="bu"
-          defaultValue={state.values?.bu}
-          placeholder={t("hint.bu")}
-          className={INPUT}
-        />
+        <BuSelect options={buOptions} defaultValue={state.values?.bu ?? ""} />
       </label>
       <button
         type="submit"
@@ -62,7 +132,17 @@ export function TeamForm() {
 }
 
 /** Ligne du tableau : libellés modifiables sur place, suppression si l'équipe n'est pas utilisée. */
-export function TeamRow({ name, bu, users }: { name: string; bu: string; users: number }) {
+export function TeamRow({
+  name,
+  bu,
+  users,
+  buOptions,
+}: {
+  name: string;
+  bu: string;
+  users: number;
+  buOptions: string[];
+}) {
   const t = useTranslations("Admin.teams");
   const [state, action, pending] = useActionState(updateTeam.bind(null, name), {});
   const [error, setError] = useState<TeamFormState["error"]>();
@@ -91,14 +171,7 @@ export function TeamRow({ name, bu, users }: { name: string; bu: string; users: 
         )}
       </td>
       <td className="px-4 py-2">
-        <input
-          form={formId}
-          name="bu"
-          defaultValue={state.values?.bu ?? bu}
-          aria-label={t("field.bu")}
-          placeholder={t("hint.bu")}
-          className={INPUT}
-        />
+        <BuSelect form={formId} options={buOptions} defaultValue={state.values?.bu ?? bu} />
       </td>
       <td className="px-4 py-2 text-right leading-10 tabular-nums">{users}</td>
       <td className="px-4 py-2 text-right whitespace-nowrap">

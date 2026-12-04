@@ -468,6 +468,11 @@
         "save": "Save settings",
         "saved": "Settings saved.",
         "failed": "Saving failed. Try again."
+      },
+      "bu": {
+        "none": "— No BU —",
+        "new": "+ New BU…",
+        "backToList": "Back to the BU list"
       }
     },
     "plans": {

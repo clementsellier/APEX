@@ -468,6 +468,11 @@
         "save": "Enregistrer la configuration",
         "saved": "Configuration enregistrée.",
         "failed": "L'enregistrement a échoué. Réessayez."
+      },
+      "bu": {
+        "none": "— Aucune BU —",
+        "new": "+ Nouvelle BU…",
+        "backToList": "Revenir à la liste des BU"
       }
     },
     "plans": {
