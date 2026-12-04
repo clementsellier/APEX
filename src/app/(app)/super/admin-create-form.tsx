@@ -18,9 +18,25 @@ export function AdminCreateForm({ clientId }: { clientId: string }) {
     <form action={action} className="flex flex-col gap-3">
       <p className="text-sm font-medium">{t("create")}</p>
       <div className="flex flex-wrap gap-2">
-        <input name="firstName" placeholder={t("firstName")} aria-label={t("firstName")} className={INPUT} />
-        <input name="lastName" placeholder={t("lastName")} aria-label={t("lastName")} className={INPUT} />
-        <input name="email" type="email" placeholder={t("email")} aria-label={t("email")} className={`${INPUT} min-w-64`} />
+        <input
+          name="firstName"
+          placeholder={t("firstName")}
+          aria-label={t("firstName")}
+          className={INPUT}
+        />
+        <input
+          name="lastName"
+          placeholder={t("lastName")}
+          aria-label={t("lastName")}
+          className={INPUT}
+        />
+        <input
+          name="email"
+          type="email"
+          placeholder={t("email")}
+          aria-label={t("email")}
+          className={`${INPUT} min-w-64`}
+        />
         <button
           type="submit"
           disabled={pending}
@@ -35,7 +51,10 @@ export function AdminCreateForm({ clientId }: { clientId: string }) {
         </p>
       )}
       {state.tempPassword && (
-        <p role="status" className="rounded-lg bg-green-500/10 px-3 py-2 text-sm text-green-800 dark:text-green-300">
+        <p
+          role="status"
+          className="rounded-lg bg-green-500/10 px-3 py-2 text-sm text-green-800 dark:text-green-300"
+        >
           {t("created")} <span className="font-mono">{state.email}</span> ·{" "}
           <span className="font-mono font-semibold select-all">{state.tempPassword}</span>
         </p>

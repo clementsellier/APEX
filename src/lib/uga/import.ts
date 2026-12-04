@@ -1,5 +1,5 @@
 // Import du découpage territorial : contours des zones (GeoJSON) et rattachement aux secteurs
-// (propriétés du GeoJSON et/ou liste Excel). Chaque client a son propre découpage : UGA IQVIA,
+// (propriétés du GeoJSON et/ou liste Excel), pour un client donné. Chaque client a son propre découpage : UGA IQVIA,
 // bricks, codes postaux, zones maison… Le format des codes n'est donc pas imposé.
 // Module sans "server-only" : il sert aussi au seed (exécuté hors Next.js).
 
@@ -267,9 +267,9 @@ export type UgaImportPlan = {
 };
 
 /** Zones absentes du fichier en mode remplacement : supprimables ou encore utilisées par des PDS. */
-async function absentZones(db: PrismaClient, codes: Set<string>) {
+async function absentZones(db: PrismaClient, clientId: string, codes: Set<string>) {
   const absent = await db.brick.findMany({
-    where: { code: { notIn: [...codes] } },
+    where: { clientId, code: { notIn: [...codes] } },
     select: { code: true, _count: { select: { accounts: true } } },
     orderBy: { code: "asc" },
   });
@@ -284,13 +284,13 @@ async function absentZones(db: PrismaClient, codes: Set<string>) {
 /** Analyse l'import sans rien écrire : nouvelles zones, changements de secteur, suppressions. */
 export async function planUgaImport(
   db: PrismaClient,
+  clientId: string,
   { rows, shapes, replace }: ZoneImportInput,
 ): Promise<UgaImportPlan> {
   const existing = new Map(
-    (await db.brick.findMany({ select: { code: true, territory: true } })).map((b) => [
-      b.code,
-      b.territory,
-    ]),
+    (await db.brick.findMany({ where: { clientId }, select: { code: true, territory: true } })).map(
+      (b) => [b.code, b.territory],
+    ),
   );
   const codes = new Set([...(rows?.map((r) => r.code) ?? []), ...(shapes?.keys() ?? [])]);
   const created = [...codes].filter((c) => !existing.has(c)).sort();
@@ -304,6 +304,7 @@ export async function planUgaImport(
     ? (
         await db.brick.findMany({
           where: {
+            clientId,
             code: { in: moved.map((m) => m.code) },
             accounts: { some: { targets: { some: {} } } },
           },
@@ -313,7 +314,7 @@ export async function planUgaImport(
     : [];
 
   const { removed, kept } =
-    replace && shapes ? await absentZones(db, codes) : { removed: [], kept: [] };
+    replace && shapes ? await absentZones(db, clientId, codes) : { removed: [], kept: [] };
 
   const finalSector = new Map(existing);
   for (const code of removed) finalSector.delete(code);
@@ -344,7 +345,11 @@ export async function planUgaImport(
  * gardées (les plans en cours restent cohérents) mais sans contour, pour ne pas chevaucher le
  * nouveau découpage sur la carte.
  */
-export async function applyUgaImport(db: PrismaClient, { rows, shapes, replace }: ZoneImportInput) {
+export async function applyUgaImport(
+  db: PrismaClient,
+  clientId: string,
+  { rows, shapes, replace }: ZoneImportInput,
+) {
   const byCode = new Map<string, { code: string } & Prisma.BrickUpdateInput>();
   for (const r of rows ?? []) {
     byCode.set(r.code, {
@@ -365,8 +370,9 @@ export async function applyUgaImport(db: PrismaClient, { rows, shapes, replace }
     await db.$transaction(
       entries.slice(i, i + 200).map(({ code, ...data }) =>
         db.brick.upsert({
-          where: { code },
+          where: { clientId_code: { clientId, code } },
           create: {
+            clientId,
             code,
             department: (data.department as string | null | undefined) ?? departmentOf(code),
             territory: (data.territory as string | null | undefined) ?? null,
@@ -382,8 +388,13 @@ export async function applyUgaImport(db: PrismaClient, { rows, shapes, replace }
     const codes = [...byCode.keys()];
     await db.$transaction([
       // KPI supprimés en cascade ; une zone encore rattachée à un PDS n'est jamais supprimée.
-      db.brick.deleteMany({ where: { code: { notIn: codes }, accounts: { none: {} } } }),
-      db.brick.updateMany({ where: { code: { notIn: codes } }, data: { shape: Prisma.DbNull } }),
+      db.brick.deleteMany({
+        where: { clientId, code: { notIn: codes }, accounts: { none: {} } },
+      }),
+      db.brick.updateMany({
+        where: { clientId, code: { notIn: codes } },
+        data: { shape: Prisma.DbNull },
+      }),
     ]);
   }
   return entries.length;

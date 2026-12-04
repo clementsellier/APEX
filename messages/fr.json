@@ -897,6 +897,10 @@
           "inactiveClient": "Le client est inactif.",
           "failed": "La création a échoué."
         }
+      },
+      "map": {
+        "title": "Carte et sectorisation",
+        "stats": "{zones, plural, =0 {Aucune zone} one {# zone} other {# zones}} ({shapes} avec contour), {sectors, plural, =0 {aucun secteur} one {# secteur} other {# secteurs}} · {accounts} PDS dont {located} rattachés à une zone. Le fichier GeoJSON (et la liste Excel facultative) ne concerne que ce client."
       }
     },
     "users": {

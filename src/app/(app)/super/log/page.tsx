@@ -56,10 +56,14 @@ async function LogContent() {
             <tbody>
               {entries.map((e) => (
                 <tr key={e.id} className="border-t border-black/5 align-top dark:border-white/10">
-                  <td className="px-4 py-2.5 whitespace-nowrap tabular-nums">{date(e.createdAt)}</td>
+                  <td className="px-4 py-2.5 whitespace-nowrap tabular-nums">
+                    {date(e.createdAt)}
+                  </td>
                   <td className="px-4 py-2.5">
                     {e.actor.firstName} {e.actor.lastName}
-                    <span className="block text-xs text-foreground/50">{t(`Roles.${e.actor.role}`)}</span>
+                    <span className="block text-xs text-foreground/50">
+                      {t(`Roles.${e.actor.role}`)}
+                    </span>
                   </td>
                   <td className="px-4 py-2.5">
                     {e.target.firstName} {e.target.lastName}

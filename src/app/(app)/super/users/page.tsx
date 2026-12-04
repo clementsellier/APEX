@@ -122,7 +122,10 @@ async function SuperUsersContent({
                   const name = `${u.firstName} ${u.lastName}`;
                   const active = u.status === "ACTIVE" && u.client?.status === "ACTIVE";
                   return (
-                    <tr key={u.id} className="border-t border-black/5 align-top dark:border-white/10">
+                    <tr
+                      key={u.id}
+                      className="border-t border-black/5 align-top dark:border-white/10"
+                    >
                       <td className="px-4 py-2.5 font-medium">{name}</td>
                       <td className="px-4 py-2.5 text-foreground/70">{u.email}</td>
                       <td className="px-4 py-2.5 font-mono text-xs">{u.clientId ?? "—"}</td>
@@ -131,7 +134,9 @@ async function SuperUsersContent({
                         {active ? (
                           <ImpersonateForm targetId={u.id} targetName={name} />
                         ) : (
-                          <span className="text-xs text-foreground/50">{t("Super.users.inactive")}</span>
+                          <span className="text-xs text-foreground/50">
+                            {t("Super.users.inactive")}
+                          </span>
                         )}
                       </td>
                     </tr>
@@ -140,7 +145,9 @@ async function SuperUsersContent({
               </tbody>
             </table>
           </div>
-          {users.length > LIMIT && <p className="text-sm text-foreground/60">{t("Super.users.more")}</p>}
+          {users.length > LIMIT && (
+            <p className="text-sm text-foreground/60">{t("Super.users.more")}</p>
+          )}
         </>
       )}
     </div>

@@ -7,6 +7,8 @@ import { db } from "@/lib/db";
 import { ImpersonateForm } from "@/components/impersonate-form";
 import { AdminCreateForm } from "../../admin-create-form";
 import { ClientForm } from "../../client-form";
+import { importClientMap } from "../../actions";
+import { UgaImport } from "@/app/(app)/admin/map/uga-import";
 
 export default function ClientPage({ params }: PageProps<"/super/clients/[clientId]">) {
   return (
@@ -16,15 +18,30 @@ export default function ClientPage({ params }: PageProps<"/super/clients/[client
   );
 }
 
-async function ClientContent({ params }: { params: PageProps<"/super/clients/[clientId]">["params"] }) {
+async function ClientContent({
+  params,
+}: {
+  params: PageProps<"/super/clients/[clientId]">["params"];
+}) {
   await requireRole("SUPER_ADMIN");
   const { clientId } = await params;
-  const [client, admins, t] = await Promise.all([
-    db.client.findUnique({ where: { id: decodeURIComponent(clientId) } }),
+  const id = decodeURIComponent(clientId);
+  const [client, admins, zones, accounts, t] = await Promise.all([
+    db.client.findUnique({ where: { id } }),
     db.user.findMany({
-      where: { clientId: decodeURIComponent(clientId), role: "CLIENT_ADMIN" },
+      where: { clientId: id, role: "CLIENT_ADMIN" },
       select: { id: true, firstName: true, lastName: true, email: true, status: true },
       orderBy: { lastName: "asc" },
+    }),
+    db.brick.groupBy({
+      by: ["territory"],
+      where: { clientId: id },
+      _count: { _all: true, shape: true },
+    }),
+    db.account.groupBy({
+      by: ["clientId"],
+      where: { clientId: id },
+      _count: { _all: true, brickCode: true },
     }),
     getTranslations("Super.clients"),
   ]);
@@ -65,14 +82,19 @@ async function ClientContent({ params }: { params: PageProps<"/super/clients/[cl
         ) : (
           <ul className="flex flex-col divide-y divide-black/5 dark:divide-white/10">
             {admins.map((a) => (
-              <li key={a.id} className="flex flex-wrap items-start justify-between gap-3 py-2.5 text-sm">
+              <li
+                key={a.id}
+                className="flex flex-wrap items-start justify-between gap-3 py-2.5 text-sm"
+              >
                 <span>
                   <span className="font-medium">
                     {a.firstName} {a.lastName}
                   </span>{" "}
                   <span className="text-foreground/60">{a.email}</span>
                   {a.status !== "ACTIVE" && (
-                    <span className="ml-2 text-xs text-foreground/50">({t("status.INACTIVE")})</span>
+                    <span className="ml-2 text-xs text-foreground/50">
+                      ({t("status.INACTIVE")})
+                    </span>
                   )}
                 </span>
                 {a.status === "ACTIVE" && client.status === "ACTIVE" && (
@@ -83,6 +105,22 @@ async function ClientContent({ params }: { params: PageProps<"/super/clients/[cl
           </ul>
         )}
         <AdminCreateForm clientId={client.id} />
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <div>
+          <h2 className="font-medium">{t("map.title")}</h2>
+          <p className="text-sm text-foreground/60">
+            {t("map.stats", {
+              zones: zones.reduce((s, z) => s + z._count._all, 0),
+              shapes: zones.reduce((s, z) => s + z._count.shape, 0),
+              sectors: zones.filter((z) => z.territory).length,
+              accounts: accounts[0]?._count._all ?? 0,
+              located: accounts[0]?._count.brickCode ?? 0,
+            })}
+          </p>
+        </div>
+        <UgaImport action={importClientMap.bind(null, client.id)} />
       </section>
     </div>
   );

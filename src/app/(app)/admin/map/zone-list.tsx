@@ -42,7 +42,9 @@ export function ZoneList({
   return (
     <li>
       <details className="group">
-        <summary className={`flex cursor-pointer list-none flex-wrap items-baseline gap-x-2 ${tone}`}>
+        <summary
+          className={`flex cursor-pointer list-none flex-wrap items-baseline gap-x-2 ${tone}`}
+        >
           <span>{summary}</span>
           <span className="text-xs text-foreground/50 underline-offset-2 group-hover:underline">
             <span className="group-open:hidden">{t("zoneList.show")}</span>

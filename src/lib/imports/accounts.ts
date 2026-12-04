@@ -111,7 +111,7 @@ export const accountsImporter: Importer<AccountItem> = {
   async analyze({ db, clientId }, rows) {
     const issues: ImportIssue[] = [];
     const [bricks, existing] = await Promise.all([
-      db.brick.findMany({ select: { code: true } }),
+      db.brick.findMany({ where: { clientId }, select: { code: true } }),
       db.account.findMany({
         where: { clientId, crmId: { in: rows.map((r) => r.values.crmId).filter(Boolean) } },
         select: { crmId: true },

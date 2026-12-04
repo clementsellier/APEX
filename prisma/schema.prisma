@@ -57,6 +57,7 @@ model Client {
   users    User[]
   cycles   Cycle[]
   accounts Account[]
+  bricks   Brick[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -256,7 +257,9 @@ model Account {
   specialty String? // "Cardiologue", "MG"…
   workplace String? // "CH Besançon"
   brickCode String?
-  brick     Brick?      @relation(fields: [brickCode], references: [code])
+  // Zone du découpage du même client (clé composite : un PDS ne peut pas pointer vers la carte
+  // d'un autre client). Restrict : une zone encore utilisée par un PDS n'est jamais supprimée.
+  brick     Brick?      @relation(fields: [clientId, brickCode], references: [clientId, code], onDelete: Restrict)
 
   addresses  Address[]
   qualifs    AccountQualif[]
@@ -312,8 +315,11 @@ model AccountTeam {
 // ─── Géographie et KPI ───────────────────────────────────────────────────────
 
 // Brick = UGA IQVIA (unité géographique d'analyse), ex. "25BES".
+// Chaque client a son propre découpage et sa propre sectorisation : la clé est (client, code).
 model Brick {
-  code       String     @id // ex. "25BES"
+  clientId   String
+  client     Client     @relation(fields: [clientId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  code       String // ex. "25BES"
   territory  String? // secteur auquel l'UGA est rattachée, ex. "S105" (null = non sectorisée)
   department String? // ex. "25"
   // Contour simplifié (géométrie GeoJSON en WGS84), importé depuis le fichier IQVIA.
@@ -322,7 +328,8 @@ model Brick {
   kpis       BrickKpi[]
   updatedAt  DateTime   @default(now()) @updatedAt
 
-  @@index([territory])
+  @@id([clientId, code])
+  @@index([clientId, territory])
 }
 
 // Libellés des KPI (T_MappingKPI) : Kpi1 → "Ventes produit A"…
@@ -335,13 +342,14 @@ model KpiDefinition {
 
 // Valeurs des KPI par brick (T_BrickTerr), en format long pour ne pas figer 8 colonnes.
 model BrickKpi {
+  clientId  String
   brickCode String
-  brick     Brick         @relation(fields: [brickCode], references: [code], onDelete: Cascade)
+  brick     Brick         @relation(fields: [clientId, brickCode], references: [clientId, code], onDelete: Cascade, onUpdate: Cascade)
   kpiKey    String
   kpi       KpiDefinition @relation(fields: [kpiKey], references: [key])
   value     Float
 
-  @@id([brickCode, kpiKey])
+  @@id([clientId, brickCode, kpiKey])
 }
 
 // ─── Activité réalisée ───────────────────────────────────────────────────────

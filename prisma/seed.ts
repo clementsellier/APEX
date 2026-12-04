@@ -166,7 +166,7 @@ async function main() {
     const rows = await parseUgaExcel(
       buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength) as ArrayBuffer,
     );
-    const count = await applyUgaImport(db, { rows, shapes });
+    const count = await applyUgaImport(db, CLIENT, { rows, shapes });
     console.log(`Référentiel UGA importé : ${count} UGA`);
   } else {
     console.log("prisma/data/uga.geojson ou uga.xlsx absent : UGA de démo sans contour");
@@ -178,8 +178,8 @@ async function main() {
     ["06NC1", "S104"],
   ]) {
     await db.brick.upsert({
-      where: { code },
-      create: { code, territory, department: code.slice(0, 2) },
+      where: { clientId_code: { clientId: CLIENT, code } },
+      create: { clientId: CLIENT, code, territory, department: code.slice(0, 2) },
       update: {},
     });
   }
@@ -192,15 +192,15 @@ async function main() {
   });
   await db.brickKpi.createMany({
     data: [
-      { brickCode: "25BES", kpiKey: "kpi1", value: 182000 },
-      { brickCode: "25BES", kpiKey: "kpi2", value: 23.5 },
-      { brickCode: "25BES", kpiKey: "kpi3", value: 4.2 },
-      { brickCode: "25MON", kpiKey: "kpi1", value: 96000 },
-      { brickCode: "25MON", kpiKey: "kpi2", value: 17.8 },
-      { brickCode: "25MON", kpiKey: "kpi3", value: -1.5 },
-      { brickCode: "25PON", kpiKey: "kpi1", value: 71000 },
-      { brickCode: "25PON", kpiKey: "kpi2", value: 19.1 },
-      { brickCode: "25PON", kpiKey: "kpi3", value: 2.0 },
+      { clientId: CLIENT, brickCode: "25BES", kpiKey: "kpi1", value: 182000 },
+      { clientId: CLIENT, brickCode: "25BES", kpiKey: "kpi2", value: 23.5 },
+      { clientId: CLIENT, brickCode: "25BES", kpiKey: "kpi3", value: 4.2 },
+      { clientId: CLIENT, brickCode: "25MON", kpiKey: "kpi1", value: 96000 },
+      { clientId: CLIENT, brickCode: "25MON", kpiKey: "kpi2", value: 17.8 },
+      { clientId: CLIENT, brickCode: "25MON", kpiKey: "kpi3", value: -1.5 },
+      { clientId: CLIENT, brickCode: "25PON", kpiKey: "kpi1", value: 71000 },
+      { clientId: CLIENT, brickCode: "25PON", kpiKey: "kpi2", value: 19.1 },
+      { clientId: CLIENT, brickCode: "25PON", kpiKey: "kpi3", value: 2.0 },
     ],
   });
 

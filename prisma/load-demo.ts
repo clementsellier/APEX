@@ -110,6 +110,12 @@ async function main() {
       `${plans.length} plans, ${targets.length} cibles, ${secto.length} UGA.`,
   );
 
+  await db.client.upsert({
+    where: { id: CLIENT },
+    create: { id: CLIENT, name: "Labo démo 1", country: "France" },
+    update: {},
+  });
+
   // ─── Référentiel UGA : sectorisation du fichier + contours IQVIA s'ils sont présents ───
   const geo = "prisma/data/uga.geojson";
   const shapes = existsSync(geo) ? parseUgaGeoJson(readFileSync(geo, "utf8")) : undefined;
@@ -118,15 +124,9 @@ async function main() {
     department: s.Brick.slice(0, 2),
     sector: s.Secteur || null,
   }));
-  await applyUgaImport(db, { rows: ugaRows, shapes });
+  await applyUgaImport(db, CLIENT, { rows: ugaRows, shapes });
   const regionBySector = new Map(secto.map((s) => [s.Secteur, s.Region]));
   console.log(`  UGA : ${ugaRows.length}${shapes ? " (avec contours)" : " (sans contour)"}`);
-
-  await db.client.upsert({
-    where: { id: CLIENT },
-    create: { id: CLIENT, name: "Labo démo 1", country: "France" },
-    update: {},
-  });
 
   // ─── Cycle 2026 ───
   const start = plans[0]?.["start date"] || "2026-01-01";
@@ -320,7 +320,7 @@ async function main() {
     qualifs: await db.accountQualif.count(),
     plans: await db.plan.count(),
     targets: await db.target.count(),
-    bricks: await db.brick.count({ where: { territory: { not: null } } }),
+    bricks: await db.brick.count({ where: { clientId: CLIENT, territory: { not: null } } }),
   });
 }
 

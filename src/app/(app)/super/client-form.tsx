@@ -10,14 +10,21 @@ const INPUT =
 export type ClientValues = Record<ClientField, string>;
 
 /** Fiche client : création (identifiant libre) ou modification (identifiant figé). */
-export function ClientForm({ clientId, initial }: { clientId: string | null; initial?: ClientValues }) {
+export function ClientForm({
+  clientId,
+  initial,
+}: {
+  clientId: string | null;
+  initial?: ClientValues;
+}) {
   const t = useTranslations("Super.clients");
   const [state, action, pending] = useActionState<ClientFormState, FormData>(
     saveClient.bind(null, clientId),
     {},
   );
   const values = { ...initial, ...state.values } as Partial<ClientValues>;
-  const err = (f: ClientField | "form") => (state.errors?.[f] ? t(`errors.${state.errors[f]}`) : null);
+  const err = (f: ClientField | "form") =>
+    state.errors?.[f] ? t(`errors.${state.errors[f]}`) : null;
 
   const field = (name: Exclude<ClientField, "status" | "id">, wide = false) => (
     <label className={`flex flex-col gap-1.5 ${wide ? "sm:col-span-2" : ""}`}>
@@ -63,12 +70,18 @@ export function ClientForm({ clientId, initial }: { clientId: string | null; ini
         </label>
       </div>
       {err("form") && (
-        <p role="alert" className="rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-400">
+        <p
+          role="alert"
+          className="rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-400"
+        >
           {err("form")}
         </p>
       )}
       {state.ok && (
-        <p role="status" className="rounded-lg bg-green-500/10 px-3 py-2 text-sm text-green-800 dark:text-green-300">
+        <p
+          role="status"
+          className="rounded-lg bg-green-500/10 px-3 py-2 text-sm text-green-800 dark:text-green-300"
+        >
           ✓ {t("saved")}
         </p>
       )}

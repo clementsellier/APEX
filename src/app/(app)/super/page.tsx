@@ -54,11 +54,13 @@ async function ClientsContent() {
         <table className="w-full text-left text-sm">
           <thead className="bg-foreground/5 text-foreground/60">
             <tr>
-              {(["id", "name", "city", "country", "users", "admins", "status"] as const).map((c) => (
-                <th key={c} className="px-4 py-2.5 font-medium">
-                  {t(`col.${c}`)}
-                </th>
-              ))}
+              {(["id", "name", "city", "country", "users", "admins", "status"] as const).map(
+                (c) => (
+                  <th key={c} className="px-4 py-2.5 font-medium">
+                    {t(`col.${c}`)}
+                  </th>
+                ),
+              )}
             </tr>
           </thead>
           <tbody>
@@ -72,7 +74,10 @@ async function ClientsContent() {
             {clients.map((c) => (
               <tr key={c.id} className="border-t border-black/5 dark:border-white/10">
                 <td className="px-4 py-2.5 font-mono">
-                  <Link href={`/super/clients/${c.id}`} className="underline-offset-4 hover:underline">
+                  <Link
+                    href={`/super/clients/${c.id}`}
+                    className="underline-offset-4 hover:underline"
+                  >
                     {c.id}
                   </Link>
                 </td>

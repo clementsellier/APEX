@@ -129,7 +129,7 @@ export async function getPlanStats(planId: string): Promise<PlanStats> {
 
   const [bricks, activities, accountsInTerritory] = await Promise.all([
     rdb.brick.findMany({
-      where: { territory: plan.territory },
+      where: { clientId: user.clientId!, territory: plan.territory },
       select: {
         code: true,
         kpis: {

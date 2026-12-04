@@ -33,6 +33,7 @@ function useIsDark() {
 }
 
 export function PlanMap({
+  clientId,
   zones,
   bricks,
   targets,
@@ -41,6 +42,8 @@ export function PlanMap({
   opportunities,
   addHref,
 }: {
+  /** Client du plan : clé du cache navigateur des contours (une carte par client). */
+  clientId: string;
   zones: { code: string; department: string | null; geometry: Geometry }[];
   bricks: BrickStats[];
   targets: MapTarget[];
@@ -150,7 +153,7 @@ export function PlanMap({
     if (next !== "france" || france) return;
     setFranceState("loading");
     try {
-      const res = await fetch("/api/uga/shapes");
+      const res = await fetch(`/api/uga/shapes?client=${encodeURIComponent(clientId)}`);
       if (!res.ok) throw new Error(String(res.status));
       const data = (await res.json()) as { zones: { code: string; geometry: Geometry }[] };
       setFrance(data.zones);

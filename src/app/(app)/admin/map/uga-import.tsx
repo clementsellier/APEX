@@ -57,8 +57,14 @@ function guess({ features, properties }: Detected): Mapping {
 /**
  * Import du découpage territorial en deux temps : analyse (aperçu des changements), puis import.
  * Les fichiers restent dans le navigateur entre les deux étapes et sont renvoyés à l'import.
+ * `action` : par défaut, la carte du client de l'admin connecté ; le super admin passe une action
+ * liée au client choisi.
  */
-export function UgaImport() {
+export function UgaImport({
+  action = importUga,
+}: {
+  action?: (data: FormData) => Promise<ImportResult>;
+} = {}) {
   const t = useTranslations("Admin.map.import");
   const router = useRouter();
   const geo = useRef<HTMLInputElement>(null);
@@ -98,7 +104,7 @@ export function UgaImport() {
     if (l) data.set("list", l);
     if (apply) data.set("apply", "1");
     startBusy(async () => {
-      const r = await importUga(data).catch(() => ({ ok: false, error: "failed" }) as const);
+      const r = await action(data).catch(() => ({ ok: false, error: "failed" }) as const);
       setResult(r);
       if (r.ok && r.applied !== undefined) router.refresh();
     });
@@ -246,7 +252,12 @@ export function UgaImport() {
             />
             <ZoneList
               summary={t("moved", { count: plan.moved.length })}
-              columns={[t("zoneList.zone"), t("zoneList.from"), t("zoneList.to"), t("zoneList.plans")]}
+              columns={[
+                t("zoneList.zone"),
+                t("zoneList.from"),
+                t("zoneList.to"),
+                t("zoneList.plans"),
+              ]}
               // Les zones ciblées par des plans d'abord : ce sont celles à vérifier.
               rows={plan.moved
                 .map((m) => [m.code, m.from, m.to, withPlans.has(m.code) ? "⚠" : ""])

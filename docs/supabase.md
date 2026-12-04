@@ -59,7 +59,8 @@ Applique les migrations existantes (`prisma migrate deploy`), sans rien génére
 ## 6. Charger les données
 
 - **Données réelles** : back-office → **Données** (PDS, qualifications, utilisateurs, plans)
-  et **Carte** (référentiel UGA IQVIA).
+  et **Carte** (découpage UGA et sectorisation du client). Le super admin peut aussi charger
+  la carte d'un client depuis **Super admin → Clients → fiche du client**.
 - **Démo** (base vide uniquement) : le seed **efface toute la base** ; il refuse de tourner sur
   une base distante sans autorisation explicite :
 
@@ -90,6 +91,10 @@ Applique les migrations existantes (`prisma migrate deploy`), sans rien génére
   rôle, avec le client de l'utilisateur : la base ne renvoie que les lignes de ce client, même si
   un filtre manquait dans le code. Si la migration échoue sur `GRANT apex_reader`, l'exécuter avec
   le compte `postgres` (URL `DIRECT_URL`).
+- **Carte par client** (migration `client_bricks`) : chaque client a son propre découpage (UGA
+  ou zones) et sa propre sectorisation. Les zones existantes, auparavant communes, sont copiées
+  pour chaque client lors de la migration (avec contours et KPI) : prévoir environ 30 Mo par
+  client pour un découpage France détaillé.
 - **Connexion « en tant que »** : réservée au super admin (tous les clients) et aux admins client
   (leur client). Motif obligatoire, journal dans **Super admin → Journal**, 1 h au plus, jamais
   vers un super admin ni vers un compte ou un client inactif.

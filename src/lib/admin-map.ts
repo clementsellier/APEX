@@ -24,12 +24,13 @@ export type SectorInfo = {
 export async function getAdminMap(clientId: string) {
   const [bricks, reps] = await Promise.all([
     db.brick.findMany({
+      where: { clientId },
       select: {
         code: true,
         department: true,
         territory: true,
         shape: true,
-        _count: { select: { accounts: { where: { clientId } } } },
+        _count: { select: { accounts: true } },
       },
       orderBy: { code: "asc" },
     }),
