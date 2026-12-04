@@ -53,7 +53,7 @@ async function EditUserContent({
       },
     }),
     getManagerOptions(admin.clientId),
-    getTeamOptions(),
+    getTeamOptions(admin.clientId),
     getTranslations("Admin.users"),
     getFormatter(),
   ]);

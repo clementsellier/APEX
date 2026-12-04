@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { PlanEditor } from "@/app/(app)/field/plans/[planId]/plan-editor";
 import { PlanHistory, PlanNotice } from "@/components/plan-status";
-import { getTeamPlanForReview, toEditorTargets } from "@/lib/plans";
+import { getTeamPlanForReview, getPlanDisplay, toEditorTargets } from "@/lib/plans";
 import { getPlanHistory } from "@/lib/plan-workflow";
 import { ReviewPanel } from "./review-panel";
 
@@ -21,8 +21,11 @@ async function ReviewContent({
 }) {
   const { planId } = await params;
   const plan = await getTeamPlanForReview(planId);
-  const history = await getPlanHistory(plan.id);
-  const targets = toEditorTargets(plan);
+  const [history, { display, kpisByBrick }] = await Promise.all([
+    getPlanHistory(plan.id),
+    getPlanDisplay(plan),
+  ]);
+  const targets = toEditorTargets(plan, kpisByBrick);
 
   return (
     <div className="flex flex-col gap-10">
@@ -36,6 +39,7 @@ async function ReviewContent({
         editable={plan.status === "IN_VALIDATION"}
         mode="manager"
         initialTargets={targets}
+        display={display}
         backHref="/manager"
         notice={<PlanNotice status={plan.status} history={history} audience="manager" />}
         panel={

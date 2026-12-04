@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useFormatter, useTranslations } from "next-intl";
 import { AnimatedNumber } from "@/components/animated-number";
-import { QualifCell, qualifColumns } from "@/components/qualif";
+import { displayQualifColumns, KpiCell, QualifCell, type TeamDisplay } from "@/components/qualif";
 import type { Candidate } from "@/lib/plans";
 import { addTarget, undoAddTarget } from "./actions";
 
@@ -21,6 +21,7 @@ export function AddTargets({
   team,
   previousCycle,
   candidates: initialCandidates,
+  display,
 }: {
   planId: string;
   planName: string;
@@ -28,6 +29,8 @@ export function AddTargets({
   team: string | null;
   previousCycle: string | null;
   candidates: Candidate[];
+  /** Colonnes configurées pour l'équipe (qualifications, KPI). */
+  display?: TeamDisplay;
 }) {
   // Liste figée pour la durée de la visite : après un ajout, le serveur renvoie une liste
   // sans ce PDS, mais on garde sa ligne affichée pour pouvoir annuler.
@@ -46,8 +49,9 @@ export function AddTargets({
   const [error, setError] = useState(false);
 
   const ofKind = useMemo(() => candidates.filter((c) => c.type === kind), [candidates, kind]);
-  // Une colonne par qualification présente pour ce type de compte.
-  const qualifLabels = useMemo(() => qualifColumns(ofKind), [ofKind]);
+  // Une colonne par qualification présente pour ce type de compte (selon la config de l'équipe).
+  const qualifCols = useMemo(() => displayQualifColumns(ofKind, display), [ofKind, display]);
+  const kpiCols = display?.kpis ?? [];
   const specialties = useMemo(
     () => [...new Set(ofKind.map((c) => c.specialty).filter((s): s is string => !!s))].sort(),
     [ofKind],
@@ -235,7 +239,7 @@ export function AddTargets({
       <div className="overflow-x-auto rounded-2xl border bg-surface border-black/10 dark:border-white/10">
         <table
           className="w-full text-left text-sm"
-          style={{ minWidth: 880 + qualifLabels.length * 110 }}
+          style={{ minWidth: 880 + (qualifCols.length + kpiCols.length) * 110 }}
         >
           <thead className="bg-foreground/5 text-foreground/60">
             <tr>
@@ -243,9 +247,14 @@ export function AddTargets({
               <th className="px-4 py-2.5 font-medium">{t("col.name")}</th>
               {kind === "HCP" && <th className="px-4 py-2.5 font-medium">{t("col.specialty")}</th>}
               <th className="px-4 py-2.5 font-medium">{t("col.place")}</th>
-              {qualifLabels.map((label) => (
-                <th key={label} className="px-3 py-2.5 font-medium whitespace-nowrap">
-                  {label}
+              {qualifCols.map((q) => (
+                <th key={q.label} className="px-3 py-2.5 font-medium whitespace-nowrap">
+                  {q.title}
+                </th>
+              ))}
+              {kpiCols.map((k) => (
+                <th key={k.key} className="px-3 py-2.5 text-right font-medium whitespace-nowrap">
+                  {k.title}
                 </th>
               ))}
               <th className="px-2 py-2.5 text-center font-medium" colSpan={3}>
@@ -280,9 +289,14 @@ export function AddTargets({
                       <td className="px-4 py-2.5 text-foreground/70">{c.specialty ?? "—"}</td>
                     )}
                     <td className="px-4 py-2.5 text-foreground/70">{c.workplace ?? "—"}</td>
-                    {qualifLabels.map((label) => (
-                      <td key={label} className="px-3 py-2.5">
-                        <QualifCell qualifs={c.qualifs} label={label} />
+                    {qualifCols.map((q) => (
+                      <td key={q.label} className="px-3 py-2.5">
+                        <QualifCell qualifs={c.qualifs} label={q.label} />
+                      </td>
+                    ))}
+                    {kpiCols.map((k) => (
+                      <td key={k.key} className="px-3 py-2.5 text-right">
+                        <KpiCell value={c.kpis[k.key]} unit={k.unit} />
                       </td>
                     ))}
                     {(["call", "evtAtt", "aemail"] as const).map((key, i) => (

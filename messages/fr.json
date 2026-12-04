@@ -438,6 +438,36 @@
         "nameTaken": "Cette équipe existe déjà.",
         "hasUsers": "Des utilisateurs sont rattachés à cette équipe : changez-les d'équipe avant de la supprimer.",
         "failed": "L'enregistrement a échoué."
+      },
+      "configure": "Configurer",
+      "config": {
+        "back": "Équipes",
+        "title": "Configuration de l'équipe {team}",
+        "intro": "Qualifications et KPI affichés aux délégués et managers de l'équipe dans les tableaux de PDS (plan, ajout de cibles).",
+        "qualifs": {
+          "title": "Qualifications des PDS",
+          "intro": "Cochez celles à afficher, renommez-les pour l'équipe et classez-les. Les nouvelles qualifications importées apparaissent ici.",
+          "empty": "Aucune qualification importée pour cette équipe (onglet Données → Qualifications des PDS)."
+        },
+        "kpis": {
+          "title": "KPI des PDS",
+          "intro": "KPI de la zone (UGA) du PDS, affichés en colonnes. Aucun par défaut.",
+          "empty": "Aucun KPI défini."
+        },
+        "col": {
+          "visible": "Affiché",
+          "qualif": "Qualification",
+          "accounts": "PDS qualifiés",
+          "kpi": "KPI",
+          "unit": "Unité",
+          "title": "Libellé pour l'équipe",
+          "order": "Ordre"
+        },
+        "up": "Monter",
+        "down": "Descendre",
+        "save": "Enregistrer la configuration",
+        "saved": "Configuration enregistrée.",
+        "failed": "L'enregistrement a échoué. Réessayez."
       }
     },
     "plans": {
@@ -464,6 +494,30 @@
         "call": "Visites",
         "evtAtt": "Événements",
         "aemail": "E-mails"
+      },
+      "create": {
+        "title": "Nouveau plan de cycle",
+        "hint": "Créer un plan vide pour un délégué",
+        "submit": "Créer le plan",
+        "chooseOwner": "Choisir un délégué…",
+        "created": "Plan {name} créé « en création ».",
+        "field": {
+          "cycleId": "Cycle",
+          "ownerId": "Délégué (owner)",
+          "territory": "Territoire",
+          "name": "Nom du plan",
+          "theoreticalGoalCall": "nbCall théorique"
+        },
+        "errors": {
+          "required": "Obligatoire.",
+          "invalidNumber": "Nombre entier attendu.",
+          "unknownCycle": "Cycle inconnu.",
+          "unknownOwner": "Délégué introuvable ou inactif.",
+          "unknownTerritory": "Territoire absent du découpage.",
+          "nameTaken": "Ce nom de plan existe déjà pour ce client.",
+          "ownerHasPlan": "Ce délégué a déjà un plan sur ce cycle.",
+          "failed": "La création a échoué. Réessayez."
+        }
       }
     },
     "map": {
@@ -589,7 +643,9 @@
         "updated": "À mettre à jour",
         "skipped": "Lignes ignorées",
         "plans_created": "Plans à créer",
-        "plans_updated": "Plans à compléter"
+        "plans_updated": "Plans existants",
+        "targets_created": "Cibles à créer",
+        "targets_updated": "Cibles existantes"
       },
       "issuesTitle": "{errors, plural, =0 {Aucune erreur} one {# erreur} other {# erreurs}} · {warnings, plural, =0 {aucun avertissement} one {# avertissement} other {# avertissements}}",
       "line": "ligne {line}",
@@ -613,7 +669,11 @@
         },
         "plans": {
           "title": "Plans de cycle",
-          "intro": "Une ligne par cible (cycle, délégué, PDS, objectifs) ; sans PDS, crée un plan vide. Colonne facultative callObjectifTheorique : objectif théorique de visites du plan. Les plans sont créés « en création »."
+          "intro": "Une ligne par plan : territoire, nom du plan (unique), délégué (e-mail ou ID CRM), cycle et nbCallThéorique. Les plans sont créés « en création » ; un plan existant n'est écrasé qu'après confirmation."
+        },
+        "targets": {
+          "title": "Cibles des plans",
+          "intro": "Une ligne par cible : nom du plan, ID CRM du PDS et objectifs calculés (facultatifs). Une nouvelle cible démarre avec les objectifs calculés. À importer après les plans."
         }
       },
       "errors": {
@@ -646,13 +706,20 @@
         "unknownCycle": "Cycle inconnu : {value}.",
         "unknownOwner": "Délégué introuvable : {value}.",
         "ownerWithoutTerritory": "Délégué sans secteur : {value}.",
-        "planLocked": "Plan déjà envoyé ou validé, non modifié : {value}.",
+        "planLocked": "Plan déjà envoyé ou validé, non modifiable : {value}.",
         "invalidGoal": "Objectifs invalides : {value} (entiers de 0 à 99).",
         "outsideTerritory": "PDS hors du secteur du délégué : {value}.",
         "newTeam": "Équipe absente du référentiel, elle sera créée : {value}.",
         "otherClient": "Adresse ou client d'un autre client : {value}.",
         "invalidNumber": "Nombre invalide : « {value} » (entier attendu).",
-        "invalidDate": "Date invalide : « {value} » (AAAA-MM-JJ ou JJ/MM/AAAA)."
+        "invalidDate": "Date invalide : « {value} » (AAAA-MM-JJ ou JJ/MM/AAAA).",
+        "unknownTerritory": "Territoire inconnu dans le découpage du client : {value}.",
+        "duplicateOf": "Doublon de la ligne {value} : ligne non intégrée.",
+        "planConflict": "Le nom et le délégué désignent deux plans différents : {value}.",
+        "ownerOtherTerritory": "Territoire différent du secteur du délégué : {value}.",
+        "unknownPlan": "Plan inconnu : {value} (importez d'abord les plans).",
+        "invalidCalculatedGoal": "Objectifs calculés invalides : {value} (entiers de 0 à 999 ou vide).",
+        "outsidePlanTerritory": "PDS hors du territoire du plan : {value}."
       },
       "export": {
         "title": "Export des plans pour le CRM",
@@ -661,6 +728,23 @@
         "allCycles": "Tous les cycles",
         "includeAll": "Inclure les plans non validés",
         "download": "Télécharger"
+      },
+      "abandon": "Abandonner",
+      "existing": {
+        "legend": "Lignes déjà présentes",
+        "plans": "{count, plural, one {# plan existe déjà} other {# plans existent déjà}} (même nom, ou même délégué sur le cycle). Que faire ?",
+        "targets": "{count, plural, one {# cible existe déjà} other {# cibles existent déjà}} dans son plan. Que faire ?",
+        "overwrite": "Écraser {count, plural, one {la ligne existante} other {les # lignes existantes}}",
+        "skip": "Ne pas {count, plural, one {l'intégrer} other {les intégrer}} (seules les nouvelles lignes sont importées)",
+        "kept": "{count, plural, one {# ligne existante laissée} other {# lignes existantes laissées}} telle quelle."
+      },
+      "log": {
+        "download": "Télécharger le journal des anomalies (CSV)",
+        "line": "Ligne",
+        "severity": "Gravité",
+        "message": "Message",
+        "error": "Erreur",
+        "warning": "Avertissement"
       }
     }
   },

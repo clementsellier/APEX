@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { requireClientAdmin } from "@/lib/dal";
 import { db } from "@/lib/db";
-import { IMPORT_KINDS } from "@/lib/imports";
+import { CONFIRM_KINDS, IMPORT_KINDS } from "@/lib/imports";
 import { ExportCard } from "./export-card";
 import { ImportCard } from "./import-card";
 
@@ -35,7 +35,7 @@ async function DataContent() {
       <ExportCard cycles={cycles.map((c) => c.code)} />
       <div className="grid gap-4 lg:grid-cols-2">
         {IMPORT_KINDS.map((kind) => (
-          <ImportCard key={kind} kind={kind} />
+          <ImportCard key={kind} kind={kind} confirm={CONFIRM_KINDS.includes(kind)} />
         ))}
       </div>
     </div>

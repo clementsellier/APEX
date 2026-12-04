@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import { useTranslations } from "next-intl";
 import { createTeam, deleteTeam, updateTeam, type TeamFormState } from "./actions";
@@ -101,6 +102,12 @@ export function TeamRow({ name, bu, users }: { name: string; bu: string; users: 
       </td>
       <td className="px-4 py-2 text-right leading-10 tabular-nums">{users}</td>
       <td className="px-4 py-2 text-right whitespace-nowrap">
+        <Link
+          href={`/admin/teams/${encodeURIComponent(name)}`}
+          className="mr-1 inline-flex h-10 items-center rounded-full px-3 text-sm text-indigo-700 transition hover:bg-indigo-500/10 dark:text-indigo-300"
+        >
+          {t("configure")}
+        </Link>
         <form id={formId} action={action} className="inline">
           <button
             type="submit"

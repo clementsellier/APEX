@@ -25,7 +25,11 @@ export async function getManagerOptions(clientId: string) {
   return managers.map((m) => ({ id: m.id, name: `${m.firstName} ${m.lastName}`, role: m.role }));
 }
 
-/** Équipes du référentiel, pour les listes de choix. */
-export async function getTeamOptions() {
-  return db.team.findMany({ select: { name: true, bu: true }, orderBy: { name: "asc" } });
+/** Équipes du client, pour les listes de choix. */
+export async function getTeamOptions(clientId: string) {
+  return db.team.findMany({
+    where: { clientId },
+    select: { name: true, bu: true },
+    orderBy: { name: "asc" },
+  });
 }

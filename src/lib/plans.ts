@@ -6,6 +6,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import type { PlanStatus } from "@/generated/prisma/enums";
 import { planScopeFor } from "@/lib/plan-access";
 import type { EditorTarget } from "@/app/(app)/field/plans/[planId]/plan-editor";
+import { getKpisByBrick, getTeamDisplay } from "@/lib/team-display";
 
 // Statuts dans lesquels le délégué peut modifier son plan directement.
 // Le plan en cours (ACTIVE) passera par une demande de modification validée par le manager.
@@ -143,6 +144,8 @@ export type Candidate = {
   workplace: string | null;
   brick: string;
   qualifs: { label: string; value: string; color: string | null }[];
+  /** KPI de la zone du PDS affichés à l'équipe (configuration de l'équipe). */
+  kpis: Record<string, number>;
   lastCycle: { call: number; evtAtt: number; aemail: number };
   /** Date de la dernière visite (tous cycles confondus), au format ISO. */
   lastCallDate: string | null;
@@ -210,7 +213,12 @@ export async function getAddTargetData(planId: string) {
   });
   const ids = accounts.map((a) => a.id);
 
-  const [cycleActivity, lastCalls] = await Promise.all([
+  const display = await getTeamDisplay(plan.owner.team);
+  const [kpisByBrick, cycleActivity, lastCalls] = await Promise.all([
+    getKpisByBrick(
+      display,
+      accounts.map((a) => a.brickCode),
+    ),
     previousCycle
       ? rdb.activity.groupBy({
           by: ["accountId", "type"],
@@ -248,17 +256,18 @@ export async function getAddTargetData(planId: string) {
         }
       : null;
     return {
-    id: a.id,
-    name: a.name,
-    type: a.type,
-    specialty: a.specialty,
-    workplace: a.workplace,
-    brick: a.brickCode ?? "—",
-    qualifs: a.qualifs,
-    lastCycle: counts.get(a.id) ?? { call: 0, evtAtt: 0, aemail: 0 },
-    // La dernière visite connue du CRM (AccountTeam) prime sur celle des activités importées.
-    lastCallDate: team?.lastCallDate ?? lastCallById.get(a.id)?.toISOString() ?? null,
-    team,
+      id: a.id,
+      name: a.name,
+      type: a.type,
+      specialty: a.specialty,
+      workplace: a.workplace,
+      brick: a.brickCode ?? "—",
+      qualifs: a.qualifs,
+      kpis: (a.brickCode && kpisByBrick.get(a.brickCode)) || {},
+      lastCycle: counts.get(a.id) ?? { call: 0, evtAtt: 0, aemail: 0 },
+      // La dernière visite connue du CRM (AccountTeam) prime sur celle des activités importées.
+      lastCallDate: team?.lastCallDate ?? lastCallById.get(a.id)?.toISOString() ?? null,
+      team,
     };
   });
 
@@ -266,6 +275,7 @@ export async function getAddTargetData(planId: string) {
     plan: { id: plan.id, name: plan.name, team: plan.owner.team },
     previousCycle: previousCycle?.code ?? null,
     candidates,
+    display,
   };
 }
 
@@ -273,8 +283,24 @@ function endOfDay(date: Date) {
   return new Date(date.getTime() + 24 * 60 * 60 * 1000 - 1);
 }
 
+/**
+ * Colonnes configurées pour l'équipe du délégué propriétaire du plan, avec les valeurs des KPI
+ * affichés pour les zones de ses cibles.
+ */
+export async function getPlanDisplay(plan: PlanView) {
+  const display = await getTeamDisplay(plan.owner.team);
+  const kpisByBrick = await getKpisByBrick(
+    display,
+    plan.targets.map((t) => t.account.brickCode),
+  );
+  return { display, kpisByBrick };
+}
+
 /** Cibles du plan au format attendu par l'éditeur (composant client). */
-export function toEditorTargets(plan: PlanView): EditorTarget[] {
+export function toEditorTargets(
+  plan: PlanView,
+  kpisByBrick: Map<string, Record<string, number>> = new Map(),
+): EditorTarget[] {
   return plan.targets.map((t) => ({
     id: t.id,
     name: t.account.name,
@@ -289,5 +315,6 @@ export function toEditorTargets(plan: PlanView): EditorTarget[] {
     qualifs: t.account.qualifs
       .filter((q) => !plan.owner.team || q.team === plan.owner.team)
       .map(({ label, value, color }) => ({ label, value, color })),
+    kpis: (t.account.brickCode && kpisByBrick.get(t.account.brickCode)) || {},
   }));
 }

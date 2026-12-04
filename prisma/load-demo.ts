@@ -155,6 +155,7 @@ async function main() {
   // Référentiel des équipes : celles du fichier, avant les utilisateurs qui y sont rattachés.
   await db.team.createMany({
     data: [...new Set([TEAM, ...users.map((u) => u.team).filter(Boolean)])].map((name) => ({
+      clientId: CLIENT,
       name,
     })),
     skipDuplicates: true,
@@ -272,12 +273,15 @@ async function main() {
     }
     const plan = await db.plan.create({
       data: {
+        clientId: CLIENT,
         name: p.plan_name,
         crmId: p.plan_id_crm || null,
         territory: p.territory,
         status: /^(build|cr)/i.test(p.status) ? "IN_CREATION" : "IN_CREATION",
         ownerId,
         cycleId: cycle.id,
+        createdById: ownerId,
+        updatedById: ownerId,
         events: {
           create: { actorId: ownerId, action: "CREATED", comment: "Plan préconçu importé" },
         },

@@ -18,7 +18,7 @@ async function NewUserContent() {
   const admin = await requireClientAdmin();
   const [managers, teams, t] = await Promise.all([
     getManagerOptions(admin.clientId),
-    getTeamOptions(),
+    getTeamOptions(admin.clientId),
     getTranslations("Admin.users"),
   ]);
 

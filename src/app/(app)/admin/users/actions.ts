@@ -84,7 +84,10 @@ async function checkRules(
 
   if (
     data.team &&
-    !(await db.team.findUnique({ where: { name: data.team }, select: { name: true } }))
+    !(await db.team.findUnique({
+      where: { clientId_name: { clientId: admin.clientId, name: data.team } },
+      select: { name: true },
+    }))
   )
     errors.team = "unknownTeam";
 

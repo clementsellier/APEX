@@ -29,9 +29,17 @@ export type ImportContext = {
   progress?: (done: number, total: number) => void;
 };
 
+/** Choix de l'administrateur pour les lignes déjà présentes (imports avec confirmation). */
+export type ExistingMode = "overwrite" | "skip";
+
 /** Un type d'import : colonnes attendues, analyse (sans écrire), puis application. */
 export type Importer<T> = {
   columns: Column[];
+  /**
+   * Les lignes déjà présentes en base (`exists`) ne sont écrasées qu'avec l'accord explicite de
+   * l'administrateur : sans cet accord, elles ne sont pas intégrées.
+   */
+  confirmOverwrite?: boolean;
   analyze: (
     ctx: ImportContext,
     rows: TableRow[],

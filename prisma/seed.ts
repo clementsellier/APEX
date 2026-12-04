@@ -54,7 +54,7 @@ async function main() {
   await db.client.create({
     data: { id: CLIENT, name: "Laboratoire démo", country: "France", city: "Paris" },
   });
-  await db.team.create({ data: { name: "FRONCO", bu: "Oncologie" } });
+  await db.team.create({ data: { clientId: CLIENT, name: "FRONCO", bu: "Oncologie" } });
 
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
   const base = { passwordHash, team: "FRONCO", primaryRegion: "Est", clientId: CLIENT };
@@ -395,6 +395,7 @@ async function main() {
   ];
   const current = await db.plan.create({
     data: {
+      clientId: CLIENT,
       name: "26C1-FRONCO-S105",
       territory: "S105",
       status: "ACTIVE",
@@ -417,6 +418,7 @@ async function main() {
   });
   await db.plan.create({
     data: {
+      clientId: CLIENT,
       name: "26C2-FRONCO-S105",
       territory: "S105",
       status: "IN_CREATION",
@@ -465,6 +467,7 @@ async function main() {
   );
   await db.plan.create({
     data: {
+      clientId: CLIENT,
       name: "26C2-FRONCO-S104",
       territory: "S104",
       status: "IN_VALIDATION",

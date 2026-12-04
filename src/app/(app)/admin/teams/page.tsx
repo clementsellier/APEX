@@ -14,9 +14,10 @@ export default function TeamsPage() {
 }
 
 async function TeamsContent() {
-  await requireClientAdmin();
+  const { clientId } = await requireClientAdmin();
   const [teams, t] = await Promise.all([
     db.team.findMany({
+      where: { clientId },
       select: { name: true, bu: true, _count: { select: { users: true } } },
       orderBy: { name: "asc" },
     }),

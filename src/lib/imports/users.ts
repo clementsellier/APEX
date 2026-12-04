@@ -126,7 +126,9 @@ export const usersImporter: Importer<UserItem> = {
     const existing = await db.user.findMany({
       select: { id: true, email: true, role: true, status: true, clientId: true },
     });
-    const teams = new Set((await db.team.findMany({ select: { name: true } })).map((t) => t.name));
+    const teams = new Set(
+      (await db.team.findMany({ where: { clientId }, select: { name: true } })).map((t) => t.name),
+    );
     const newTeams = new Set<string>();
     const dbByEmail = new Map(existing.map((u) => [u.email, u]));
     const admin = existing.find((u) => u.id === adminId);
@@ -254,12 +256,15 @@ export const usersImporter: Importer<UserItem> = {
     };
   },
 
-  async apply({ db, progress }, items) {
+  async apply({ db, clientId, progress }, items) {
     await db.$transaction(async (tx) => {
       // Équipes inconnues : ajoutées au référentiel (BU à compléter dans Admin → Équipes).
       const teams = [...new Set(items.map((i) => i.data.team).filter((t): t is string => !!t))];
       if (teams.length)
-        await tx.team.createMany({ data: teams.map((name) => ({ name })), skipDuplicates: true });
+        await tx.team.createMany({
+          data: teams.map((name) => ({ clientId, name })),
+          skipDuplicates: true,
+        });
       for (const [i, item] of items.entries()) {
         progress?.(i, items.length);
         const manager = item.managerEmail

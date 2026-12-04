@@ -34,7 +34,7 @@ export async function transitionPlan({
   return db.$transaction(async (tx) => {
     const { count } = await tx.plan.updateMany({
       where: { id: planId, status: from },
-      data: { status: to },
+      data: { status: to, updatedById: actorId },
     });
     if (count !== 1) return false;
     await tx.planEvent.create({
@@ -100,6 +100,11 @@ export async function lockPlan(tx: Tx, planId: string): Promise<PlanStatus | nul
   const rows = await tx.$queryRaw<{ status: PlanStatus }[]>`
     SELECT status FROM "Plan" WHERE id = ${planId} FOR UPDATE`;
   return rows[0]?.status ?? null;
+}
+
+/** Trace l'auteur de la dernière modification du plan (sa date suit d'elle-même). */
+export async function touchPlan(tx: Tx, planId: string, userId: string) {
+  await tx.plan.update({ where: { id: planId }, data: { updatedById: userId } });
 }
 
 function sameGoals(a: GoalSet, b: GoalSet) {
