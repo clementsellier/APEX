@@ -527,7 +527,7 @@
     },
     "map": {
       "title": "Carte des zones",
-      "intro": "Sectorisation des UGA IQVIA : chaque UGA est rattachée à un secteur, lui-même attribué à un délégué.",
+      "intro": "Sectorisation des UGA : chaque UGA est rattachée à un secteur, lui-même attribué à un délégué.",
       "empty": "Aucun contour d'UGA importé : chargez le fichier GeoJSON IQVIA ci-dessous.",
       "withoutShape": "{count} UGA sur {total} n'ont pas de contour.",
       "aria": "Carte des UGA et des secteurs",
