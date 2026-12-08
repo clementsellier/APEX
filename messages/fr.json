@@ -275,7 +275,8 @@
       "cycles": "Cycles",
       "plans": "Plans de cycle",
       "map": "Carte",
-      "data": "Données"
+      "data": "Données",
+      "kpis": "KPI"
     },
     "status": {
       "ACTIVE": "Actif",
@@ -473,6 +474,30 @@
         "none": "— Aucune BU —",
         "new": "+ Nouvelle BU…",
         "backToList": "Revenir à la liste des BU"
+      },
+      "costs": {
+        "title": "Coûts",
+        "intro": "Chiffrent les plans de l'équipe dans la vue coûts : une visite coûte le coût d'une journée divisé par le nombre de visites par jour. Laisser vide si inconnu.",
+        "dayCost": {
+          "label": "Coût d'une journée",
+          "hint": "Coût complet d'une journée de travail d'un délégué"
+        },
+        "callsPerDay": {
+          "label": "Visites par jour",
+          "hint": "Nombre moyen de visites réalisées en une journée"
+        },
+        "evtAttCost": {
+          "label": "Coût par événement",
+          "hint": "Par participation d'un médecin à un événement"
+        },
+        "aemailCost": {
+          "label": "Coût par e-mail",
+          "hint": "Par e-mail approuvé envoyé"
+        },
+        "save": "Enregistrer les coûts",
+        "saved": "Coûts enregistrés.",
+        "invalid": "Valeurs invalides : nombres positifs, visites par jour supérieures à 0.",
+        "failed": "L'enregistrement a échoué. Réessayez."
       }
     },
     "plans": {
@@ -751,6 +776,22 @@
         "error": "Erreur",
         "warning": "Avertissement"
       }
+    },
+    "kpis": {
+      "title": "KPI des zones",
+      "intro": "Nommez les KPI de vos UGA (valeurs de la table des KPI de zone) et choisissez le KPI principal : il est croisé avec les visites planifiées dans l'analyse par UGA du siège.",
+      "col": {
+        "key": "Clé",
+        "label": "Libellé",
+        "unit": "Unité",
+        "bricks": "UGA renseignées",
+        "range": "Min → max",
+        "main": "Principal"
+      },
+      "noMain": "Aucun KPI principal",
+      "save": "Enregistrer les KPI",
+      "saved": "KPI enregistrés.",
+      "failed": "L'enregistrement a échoué. Réessayez."
     }
   },
   "Map": {
@@ -1041,5 +1082,160 @@
     },
     "bytes": "{done} / {total}",
     "count": "{done, number} / {total, number}"
+  },
+  "Costs": {
+    "link": "Coûts et budgets",
+    "back": "Accueil",
+    "title": "Coûts et budgets",
+    "intro": "Budget des plans planifiés : objectifs des cibles chiffrés avec les coûts de chaque équipe.",
+    "cycle": "Cycle",
+    "empty": "Aucun plan sur ce périmètre.",
+    "missing": "{count, plural, one {Coûts non renseignés pour l'équipe {teams} : ses plans ne sont pas chiffrés.} other {Coûts non renseignés pour les équipes {teams} : leurs plans ne sont pas chiffrés.}} L'administrateur les saisit dans Équipes → Configuration.",
+    "vsCycle": "vs {cycle}",
+    "noPrevious": "Pas de cycle précédent",
+    "tile": {
+      "budget": "Budget planifié {cycle}",
+      "perTarget": "Coût par médecin ciblé",
+      "targets": "{count, plural, one {# médecin ciblé} other {# médecins ciblés}}",
+      "days": "Journées de travail",
+      "plans": "{count, plural, one {# plan} other {# plans}}",
+      "perRep": "Budget moyen par délégué",
+      "perRepHint": "Coût moyen d'un plan"
+    },
+    "byManager": "Par manager terrain (DR)",
+    "byRep": "Par délégué",
+    "byBrick": "Par UGA (zones les plus coûteuses)",
+    "col": {
+      "manager": "Manager terrain",
+      "rep": "Délégué",
+      "status": "Statut",
+      "targets": "Médecins ciblés",
+      "calls": "Visites",
+      "days": "Journées",
+      "budget": "Budget",
+      "perTarget": "Coût / médecin",
+      "delta": "Évol. vs {cycle}",
+      "deltaShort": "Évolution",
+      "plans": "Plans",
+      "brick": "UGA",
+      "territory": "Secteur"
+    },
+    "notPriced": "Non chiffré",
+    "moreBricks": "… et {count, plural, one {# autre UGA} other {# autres UGA}}",
+    "method": "Budget = visites ÷ visites par jour × coût d'une journée + événements × coût unitaire + e-mails × coût unitaire. L'évolution compare au plan du même délégué (ou du même secteur) au cycle précédent, chiffré avec les coûts actuels."
+  },
+  "Analysis": {
+    "link": "Analyse par UGA",
+    "title": "Analyse par UGA",
+    "intro": "Visites planifiées par les délégués face aux visites du cycle précédent, aux visites calculées et au potentiel de chaque zone.",
+    "tile": {
+      "planned": "Visites planifiées",
+      "plannedSplit": "{draft} en préparation · {validated} validées",
+      "vsN1": "Évolution vs {cycle}",
+      "n1Visits": "{count, plural, =0 {aucune visite réalisée} one {# visite réalisée} other {# visites réalisées}} au cycle précédent",
+      "noActivity": "Pas de visites réalisées en base (CRM non connecté)",
+      "vsCalculated": "Planifié / calculé",
+      "calculated": "{count} visites calculées par l'algorithme",
+      "noCalculated": "Pas encore de visites calculées",
+      "hpCoverage": "Médecins {best} ciblés",
+      "hpCoverageSub": "{targeted} sur {total}",
+      "hpShare": "Part des visites sur le potentiel",
+      "perHp": "{value} visites par médecin à potentiel",
+      "coverage": "Couverture des médecins",
+      "coverageSub": "{targeted} ciblés sur {total}"
+    },
+    "territories": {
+      "title": "Visites par secteur",
+      "intro": "Réalisé au cycle précédent, calculé et planifié, sur une même échelle.",
+      "visitsN1": "Réalisées {cycle}",
+      "calculated": "Calculées",
+      "planned": "Planifiées",
+      "legend": "Séries",
+      "tip": "Secteur {territory}",
+      "empty": "Aucun secteur."
+    },
+    "mix": {
+      "title": "Répartition par {label}",
+      "intro": "Part de chaque classe dans les médecins du client, puis dans les visites planifiées.",
+      "doctors": "Médecins",
+      "planned": "Visites planifiées",
+      "others": "Autres classes",
+      "none": "Non qualifiés",
+      "legend": "Classes de {label}",
+      "empty": "Aucune qualification de potentiel importée.",
+      "note": "Si les visites suivent le potentiel, les segments foncés sont plus larges sur la seconde barre. Classes de {label} du meilleur au moins bon."
+    },
+    "butterfly": {
+      "title": "Potentiel et visites par UGA",
+      "intro": "À gauche, les médecins {best} de chaque UGA ; à droite, les visites planifiées. Triez pour repérer les zones à fort potentiel peu visitées.",
+      "left": "Médecins {best}",
+      "right": "Visites planifiées",
+      "leftShort": "Potentiel",
+      "rightShort": "Visites",
+      "brick": "UGA",
+      "legend": "Mesures",
+      "sortBy": "Trier par",
+      "sort": {
+        "potential": "KPI",
+        "visits": "Visites",
+        "index": "Indice visites / KPI"
+      },
+      "aria": "{brick} : {left} {value}, {visits} visites planifiées",
+      "tip": {
+        "doctors": "Médecins de l'UGA",
+        "targeted": "Médecins à potentiel ciblés",
+        "index": "Indice visites / KPI (100 = proportionnel)"
+      },
+      "more": "Afficher les {count} UGA",
+      "less": "Réduire",
+      "empty": "Aucune UGA avec du potentiel ou des visites.",
+      "note": "Chaque côté a sa propre échelle : comparez les formes d’une UGA à l’autre. L’indice compare, dans les secteurs qui ont un plan, la part des visites de l’UGA à sa part du KPI : 100 = proportionnel, en dessous la zone est moins visitée que son poids.",
+      "introKpi": "À gauche, le KPI principal « {kpi} » de chaque UGA ; à droite, les visites planifiées. Triez pour repérer les zones à fort potentiel peu visitées."
+    },
+    "table": {
+      "title": "Détail par UGA",
+      "search": "Rechercher une UGA ou un secteur",
+      "empty": "Aucune UGA.",
+      "more": "Afficher les {count} UGA",
+      "less": "Réduire",
+      "col": {
+        "brick": "UGA",
+        "territory": "Secteur",
+        "doctors": "Médecins",
+        "highPotential": "À potentiel",
+        "targeted": "Ciblés",
+        "coverage": "% ciblés",
+        "hpCoverage": "% potentiel ciblés",
+        "visitsN1": "Visites N-1",
+        "calculated": "Calculées",
+        "plannedDraft": "En prépa.",
+        "plannedValidated": "Validées",
+        "planned": "Planifiées",
+        "vsN1": "Évol. vs N-1",
+        "vsCalculated": "Planif. / calc.",
+        "perHp": "Visites / méd. potentiel",
+        "hpShare": "% visites sur potentiel",
+        "kpi": "KPI principal"
+      },
+      "hint": {
+        "brick": "Code de l'UGA",
+        "territory": "Secteur auquel l'UGA est rattachée",
+        "doctors": "Médecins rattachés à l'UGA",
+        "highPotential": "Médecins de la meilleure classe de potentiel",
+        "targeted": "Médecins ciblés par au moins un plan du cycle",
+        "coverage": "Médecins ciblés / médecins de l'UGA",
+        "hpCoverage": "Médecins à potentiel ciblés / médecins à potentiel",
+        "visitsN1": "Visites réalisées au cycle précédent",
+        "calculated": "Visites proposées par l'algorithme",
+        "plannedDraft": "Visites des plans en création ou en validation",
+        "plannedValidated": "Visites des plans validés, en cours ou terminés",
+        "planned": "Total des visites planifiées",
+        "vsN1": "Planifiées / réalisées au cycle précédent − 1",
+        "vsCalculated": "Planifiées / calculées",
+        "perHp": "Visites planifiées / médecins à potentiel",
+        "hpShare": "Visites sur médecins à potentiel / visites planifiées",
+        "kpi": "Valeur du KPI principal « {kpi} » de l'UGA"
+      }
+    }
   }
 }

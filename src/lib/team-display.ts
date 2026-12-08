@@ -28,7 +28,18 @@ export const getTeamDisplay = cache(async (team: string | null): Promise<TeamDis
     }),
     rdb.teamKpi.findMany({
       where: { clientId: user.clientId, team, visible: true },
-      select: { kpiKey: true, label: true, kpi: { select: { label: true, unit: true } } },
+      select: {
+        kpiKey: true,
+        label: true,
+        kpi: {
+          select: {
+            label: true,
+            unit: true,
+            // Libellé et unité définis par l'administrateur du client (Admin → KPI).
+            clients: { where: { clientId: user.clientId }, select: { label: true, unit: true } },
+          },
+        },
+      },
       orderBy: [{ position: "asc" }, { kpiKey: "asc" }],
     }),
   ]);
@@ -38,7 +49,14 @@ export const getTeamDisplay = cache(async (team: string | null): Promise<TeamDis
           .filter((q) => q.visible)
           .map((q) => ({ label: q.label, title: q.displayLabel || q.label }))
       : null,
-    kpis: kpis.map((k) => ({ key: k.kpiKey, title: k.label || k.kpi.label, unit: k.kpi.unit })),
+    kpis: kpis.map((k) => {
+      const own = k.kpi.clients[0];
+      return {
+        key: k.kpiKey,
+        title: k.label || own?.label || k.kpi.label,
+        unit: own ? own.unit : k.kpi.unit,
+      };
+    }),
   };
 });
 

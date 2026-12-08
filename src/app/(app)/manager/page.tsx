@@ -56,6 +56,12 @@ async function ManagerHomeContent() {
           {t("Home.hello", { name: user.firstName })}
         </h1>
         <p className="mt-2 text-foreground/60">{t("Manager.toReview", { count: toReview })}</p>
+        <Link
+          href="/manager/costs"
+          className="mt-3 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 px-4 py-1.5 text-sm font-medium text-white transition hover:opacity-90"
+        >
+          {t("Costs.link")} →
+        </Link>
       </div>
 
       <section>

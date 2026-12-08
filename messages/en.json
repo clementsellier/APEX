@@ -275,7 +275,8 @@
       "cycles": "Cycles",
       "plans": "Cycle plans",
       "map": "Map",
-      "data": "Data"
+      "data": "Data",
+      "kpis": "KPIs"
     },
     "status": {
       "ACTIVE": "Active",
@@ -473,6 +474,30 @@
         "none": "— No BU —",
         "new": "+ New BU…",
         "backToList": "Back to the BU list"
+      },
+      "costs": {
+        "title": "Costs",
+        "intro": "Used to price the team's plans in the cost view: a visit costs one day's cost divided by the number of visits per day. Leave empty if unknown.",
+        "dayCost": {
+          "label": "Cost of a day",
+          "hint": "Full cost of one working day of a rep"
+        },
+        "callsPerDay": {
+          "label": "Visits per day",
+          "hint": "Average number of visits made in a day"
+        },
+        "evtAttCost": {
+          "label": "Cost per event",
+          "hint": "Per doctor attending an event"
+        },
+        "aemailCost": {
+          "label": "Cost per e-mail",
+          "hint": "Per approved e-mail sent"
+        },
+        "save": "Save costs",
+        "saved": "Costs saved.",
+        "invalid": "Invalid values: positive numbers, visits per day above 0.",
+        "failed": "Saving failed. Try again."
       }
     },
     "plans": {
@@ -751,6 +776,22 @@
         "error": "Error",
         "warning": "Warning"
       }
+    },
+    "kpis": {
+      "title": "Area KPIs",
+      "intro": "Name your bricks' KPIs (values from the area KPI table) and choose the main KPI: it is crossed with planned visits in HQ's brick analysis.",
+      "col": {
+        "key": "Key",
+        "label": "Label",
+        "unit": "Unit",
+        "bricks": "Bricks with a value",
+        "range": "Min → max",
+        "main": "Main"
+      },
+      "noMain": "No main KPI",
+      "save": "Save KPIs",
+      "saved": "KPIs saved.",
+      "failed": "Saving failed. Try again."
     }
   },
   "Map": {
@@ -1041,5 +1082,160 @@
     },
     "bytes": "{done} / {total}",
     "count": "{done, number} / {total, number}"
+  },
+  "Costs": {
+    "link": "Costs and budgets",
+    "back": "Home",
+    "title": "Costs and budgets",
+    "intro": "Budget of the planned plans: target goals priced with each team's costs.",
+    "cycle": "Cycle",
+    "empty": "No plan in this scope.",
+    "missing": "{count, plural, one {Costs not set for team {teams}: its plans are not priced.} other {Costs not set for teams {teams}: their plans are not priced.}} The administrator sets them in Teams → Configuration.",
+    "vsCycle": "vs {cycle}",
+    "noPrevious": "No previous cycle",
+    "tile": {
+      "budget": "Planned budget {cycle}",
+      "perTarget": "Cost per targeted doctor",
+      "targets": "{count, plural, one {# targeted doctor} other {# targeted doctors}}",
+      "days": "Working days",
+      "plans": "{count, plural, one {# plan} other {# plans}}",
+      "perRep": "Average budget per rep",
+      "perRepHint": "Average cost of a plan"
+    },
+    "byManager": "By field manager",
+    "byRep": "By rep",
+    "byBrick": "By brick (most expensive areas)",
+    "col": {
+      "manager": "Field manager",
+      "rep": "Rep",
+      "status": "Status",
+      "targets": "Targeted doctors",
+      "calls": "Visits",
+      "days": "Days",
+      "budget": "Budget",
+      "perTarget": "Cost / doctor",
+      "delta": "Change vs {cycle}",
+      "deltaShort": "Change",
+      "plans": "Plans",
+      "brick": "Brick",
+      "territory": "Territory"
+    },
+    "notPriced": "Not priced",
+    "moreBricks": "… and {count, plural, one {# more brick} other {# more bricks}}",
+    "method": "Budget = visits ÷ visits per day × cost of a day + events × unit cost + e-mails × unit cost. The change compares with the same rep's (or territory's) plan in the previous cycle, priced with current costs."
+  },
+  "Analysis": {
+    "link": "Brick analysis",
+    "title": "Brick analysis",
+    "intro": "Visits planned by reps against last cycle's visits, calculated visits and each area's potential.",
+    "tile": {
+      "planned": "Planned visits",
+      "plannedSplit": "{draft} in preparation · {validated} validated",
+      "vsN1": "Change vs {cycle}",
+      "n1Visits": "{count, plural, =0 {no visit made} one {# visit made} other {# visits made}} in the previous cycle",
+      "noActivity": "No completed visits in the database (CRM not connected)",
+      "vsCalculated": "Planned / calculated",
+      "calculated": "{count} visits calculated by the algorithm",
+      "noCalculated": "No calculated visits yet",
+      "hpCoverage": "{best} doctors targeted",
+      "hpCoverageSub": "{targeted} of {total}",
+      "hpShare": "Share of visits on potential",
+      "perHp": "{value} visits per high-potential doctor",
+      "coverage": "Doctor coverage",
+      "coverageSub": "{targeted} targeted of {total}"
+    },
+    "territories": {
+      "title": "Visits by territory",
+      "intro": "Previous cycle actuals, calculated and planned, on one scale.",
+      "visitsN1": "Made {cycle}",
+      "calculated": "Calculated",
+      "planned": "Planned",
+      "legend": "Series",
+      "tip": "Territory {territory}",
+      "empty": "No territory."
+    },
+    "mix": {
+      "title": "Breakdown by {label}",
+      "intro": "Share of each class among the client's doctors, then among planned visits.",
+      "doctors": "Doctors",
+      "planned": "Planned visits",
+      "others": "Other classes",
+      "none": "Not qualified",
+      "legend": "{label} classes",
+      "empty": "No potential qualification imported.",
+      "note": "If visits follow potential, dark segments are wider on the second bar. {label} classes from best to lowest."
+    },
+    "butterfly": {
+      "title": "Potential and visits by brick",
+      "intro": "Left, each brick's {best} doctors; right, planned visits. Sort to spot high-potential areas with few visits.",
+      "left": "{best} doctors",
+      "right": "Planned visits",
+      "leftShort": "Potential",
+      "rightShort": "Visits",
+      "brick": "Brick",
+      "legend": "Measures",
+      "sortBy": "Sort by",
+      "sort": {
+        "potential": "KPI",
+        "visits": "Visits",
+        "index": "Visits / KPI index"
+      },
+      "aria": "{brick}: {left} {value}, {visits} planned visits",
+      "tip": {
+        "doctors": "Doctors in brick",
+        "targeted": "High-potential doctors targeted",
+        "index": "Visits / KPI index (100 = proportional)"
+      },
+      "more": "Show all {count} bricks",
+      "less": "Show less",
+      "empty": "No brick with potential or visits.",
+      "note": "Each side has its own scale: compare shapes from one brick to the next. Within territories that have a plan, the index compares the brick’s share of visits with its share of the KPI: 100 = proportional; below, the area gets fewer visits than its weight.",
+      "introKpi": "Left, each brick's main KPI “{kpi}”; right, planned visits. Sort to spot high-potential areas with few visits."
+    },
+    "table": {
+      "title": "Detail by brick",
+      "search": "Search a brick or territory",
+      "empty": "No brick.",
+      "more": "Show all {count} bricks",
+      "less": "Show less",
+      "col": {
+        "brick": "Brick",
+        "territory": "Territory",
+        "doctors": "Doctors",
+        "highPotential": "High potential",
+        "targeted": "Targeted",
+        "coverage": "% targeted",
+        "hpCoverage": "% potential targeted",
+        "visitsN1": "Visits N-1",
+        "calculated": "Calculated",
+        "plannedDraft": "In prep.",
+        "plannedValidated": "Validated",
+        "planned": "Planned",
+        "vsN1": "Change vs N-1",
+        "vsCalculated": "Planned / calc.",
+        "perHp": "Visits / HP doctor",
+        "hpShare": "% visits on potential",
+        "kpi": "Main KPI"
+      },
+      "hint": {
+        "brick": "Brick code",
+        "territory": "Territory the brick belongs to",
+        "doctors": "Doctors in the brick",
+        "highPotential": "Doctors in the best potential class",
+        "targeted": "Doctors targeted by at least one plan of the cycle",
+        "coverage": "Targeted doctors / doctors in brick",
+        "hpCoverage": "High-potential doctors targeted / high-potential doctors",
+        "visitsN1": "Visits made in the previous cycle",
+        "calculated": "Visits proposed by the algorithm",
+        "plannedDraft": "Visits in plans being created or validated",
+        "plannedValidated": "Visits in validated, active or completed plans",
+        "planned": "Total planned visits",
+        "vsN1": "Planned / previous cycle actuals − 1",
+        "vsCalculated": "Planned / calculated",
+        "perHp": "Planned visits / high-potential doctors",
+        "hpShare": "Visits on high-potential doctors / planned visits",
+        "kpi": "Brick's value of the main KPI “{kpi}”"
+      }
+    }
   }
 }

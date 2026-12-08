@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { requireClientAdmin } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { TeamConfigForm } from "./config-form";
+import { TeamCostsForm } from "./costs-form";
 
 // Configuration d'une équipe : qualifications des PDS et KPI de zone affichés à ses délégués
 // et managers dans les tableaux de PDS (plan, ajout de cibles), dans quel ordre et sous quel nom.
@@ -36,6 +37,10 @@ async function TeamConfigContent({
     select: {
       name: true,
       bu: true,
+      dayCost: true,
+      callsPerDay: true,
+      evtAttCost: true,
+      aemailCost: true,
       qualifs: {
         select: { label: true, displayLabel: true, visible: true },
         orderBy: [{ position: "asc" }, { label: "asc" }],
@@ -114,6 +119,15 @@ async function TeamConfigContent({
           {t("intro")}
         </p>
       </div>
+      <TeamCostsForm
+        team={team.name}
+        costs={{
+          dayCost: team.dayCost,
+          callsPerDay: team.callsPerDay,
+          evtAttCost: team.evtAttCost,
+          aemailCost: team.aemailCost,
+        }}
+      />
       <TeamConfigForm team={team.name} qualifs={qualifs} kpis={kpis} />
     </div>
   );

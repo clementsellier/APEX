@@ -11,6 +11,7 @@ const LINKS = [
   { href: "/admin/cycles", key: "cycles" },
   { href: "/admin/plans", key: "plans" },
   { href: "/admin/map", key: "map" },
+  { href: "/admin/kpis", key: "kpis" },
   { href: "/admin/data", key: "data" },
 ] as const;
 

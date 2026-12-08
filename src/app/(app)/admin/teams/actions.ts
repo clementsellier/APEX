@@ -153,3 +153,45 @@ export async function saveTeamConfig(
   revalidatePath("/", "layout");
   return { ok: true };
 }
+
+// Champ vide = coût non renseigné (les plans de l'équipe ne sont alors pas chiffrés).
+const optionalNumber = (max: number, int: boolean) =>
+  z
+    .string()
+    .trim()
+    .transform((v) => (v === "" ? null : Number(v.replace(",", "."))))
+    .pipe(
+      (int ? z.number().int() : z.number()).min(0).max(max).nullable(),
+    );
+
+const costsSchema = z.object({
+  dayCost: optionalNumber(100_000, true),
+  callsPerDay: optionalNumber(50, false).refine((v) => v === null || v > 0),
+  evtAttCost: optionalNumber(100_000, true),
+  aemailCost: optionalNumber(100_000, true),
+});
+
+export type TeamCostsState = { ok?: boolean; error?: "invalid" | "failed" };
+
+/** Coûts de l'équipe, utilisés pour chiffrer ses plans (journée, rythme de visites, unités). */
+export async function saveTeamCosts(
+  team: string,
+  _prev: TeamCostsState,
+  formData: FormData,
+): Promise<TeamCostsState> {
+  const { clientId } = await requireClientAdmin();
+  const parsed = costsSchema.safeParse({
+    dayCost: String(formData.get("dayCost") ?? ""),
+    callsPerDay: String(formData.get("callsPerDay") ?? ""),
+    evtAttCost: String(formData.get("evtAttCost") ?? ""),
+    aemailCost: String(formData.get("aemailCost") ?? ""),
+  });
+  if (!parsed.success) return { error: "invalid" };
+  try {
+    await db.team.update({ where: { clientId_name: { clientId, name: team } }, data: parsed.data });
+  } catch {
+    return { error: "failed" };
+  }
+  revalidatePath("/", "layout");
+  return { ok: true };
+}

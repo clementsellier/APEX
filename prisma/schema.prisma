@@ -60,6 +60,7 @@ model Client {
   bricks   Brick[]
   teams    Team[]
   plans    Plan[]
+  kpis     ClientKpi[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -132,6 +133,14 @@ model Team {
   client   Client       @relation(fields: [clientId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   name     String // libellé de l'équipe, ex. "FRONCO"
   bu       String? // libellé de la business unit, ex. "Oncologie"
+
+  // Coûts servant à chiffrer les plans (vue coûts du siège, des directeurs et des DR).
+  // Une visite coûte dayCost / callsPerDay ; événements et e-mails ont un coût unitaire.
+  dayCost     Int? // coût d'une journée de travail d'un délégué, en euros
+  callsPerDay Float? // nombre moyen de visites réalisées par journée
+  evtAttCost  Int? // coût d'une participation à un événement, en euros
+  aemailCost  Int? // coût d'un e-mail approuvé, en euros
+
   users    User[]
   qualifs  TeamQualif[]
   kpis     TeamKpi[]
@@ -396,8 +405,23 @@ model KpiDefinition {
   key    String     @id // "kpi1"…"kpi8"
   label  String
   unit   String?
-  values BrickKpi[]
-  teams  TeamKpi[]
+  values  BrickKpi[]
+  teams   TeamKpi[]
+  clients ClientKpi[]
+}
+
+// KPI de zone tels que l'administrateur d'un client les définit : libellé et unité propres au client,
+// et KPI principal, croisé avec l'activité planifiée dans les analyses (diagramme par UGA).
+model ClientKpi {
+  clientId String
+  client   Client        @relation(fields: [clientId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  kpiKey   String
+  kpi      KpiDefinition @relation(fields: [kpiKey], references: [key])
+  label    String? // libellé pour ce client (vide = libellé de référence)
+  unit     String?
+  main     Boolean       @default(false)
+
+  @@id([clientId, kpiKey])
 }
 
 // Valeurs des KPI par brick (T_BrickTerr), en format long pour ne pas figer 8 colonnes.

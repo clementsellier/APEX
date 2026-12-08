@@ -367,6 +367,7 @@ function pick({ call, evtAtt, aemail }: Activity): Activity {
 }
 
 /** Rang d'une valeur de qualification : chaque « + » ajoute un cran, chaque « - » en retire un. */
-function potentialScore(value: string) {
+/** Score d'une valeur de potentiel : « HTA++ » > « HTA+ » > « HTA- ». */
+export function potentialScore(value: string) {
   return (value.match(/\+/g)?.length ?? 0) - (value.match(/-/g)?.length ?? 0);
 }
