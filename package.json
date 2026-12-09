@@ -1,5 +1,5 @@
 {
-  "name": "apex",
+  "name": "@plateforme/apex",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -18,9 +18,11 @@
     "db:generate": "prisma generate",
     "db:seed": "prisma db seed",
     "db:load-demo": "tsx prisma/load-demo.ts",
+    "db:delete-client": "tsx prisma/delete-client.ts",
     "db:reset": "prisma migrate reset --force",
     "db:studio": "prisma studio",
-    "postinstall": "prisma generate && node scripts/copy-maplibre-worker.mjs"
+    "postinstall": "prisma generate && node scripts/copy-maplibre-worker.mjs",
+    "db:demo-kpis": "tsx prisma/demo-kpis.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",

@@ -1,6 +1,6 @@
 import "server-only";
 import { notFound } from "next/navigation";
-import { db } from "@/lib/db";
+import { getClientDb } from "@/lib/client-db";
 import { getCurrentUser } from "@/lib/dal";
 import { planScopeFor } from "@/lib/plan-access";
 import type { ActivityType, PlanStatus } from "@/generated/prisma/enums";
@@ -92,10 +92,12 @@ const ratio = (a: number, b: number) => (b > 0 ? a / b : null);
  * (réalisé à date) pour un plan en cours ou terminé.
  */
 export async function getPlanStats(planId: string): Promise<PlanStats> {
-  const scope = planScopeFor(await getCurrentUser());
+  const user = await getCurrentUser();
+  const scope = planScopeFor(user);
   if (!scope) notFound();
+  const rdb = await getClientDb();
 
-  const plan = await db.plan.findFirst({
+  const plan = await rdb.plan.findFirst({
     where: { AND: [{ id: planId }, scope] },
     select: {
       id: true,
@@ -119,15 +121,15 @@ export async function getPlanStats(planId: string): Promise<PlanStats> {
   const inProgress = plan.status === "ACTIVE" || plan.status === "COMPLETED";
   const referenceCycle = inProgress
     ? plan.cycle
-    : await db.cycle.findFirst({
-        where: { endDate: { lt: plan.cycle.startDate } },
+    : await rdb.cycle.findFirst({
+        where: { clientId: user.clientId!, endDate: { lt: plan.cycle.startDate } },
         orderBy: { endDate: "desc" },
         select: { code: true, startDate: true, endDate: true },
       });
 
   const [bricks, activities, accountsInTerritory] = await Promise.all([
-    db.brick.findMany({
-      where: { territory: plan.territory },
+    rdb.brick.findMany({
+      where: { clientId: user.clientId!, territory: plan.territory },
       select: {
         code: true,
         kpis: {
@@ -137,9 +139,9 @@ export async function getPlanStats(planId: string): Promise<PlanStats> {
       },
     }),
     referenceCycle
-      ? db.activity.findMany({
+      ? rdb.activity.findMany({
           where: {
-            account: { brick: { territory: plan.territory } },
+            account: { clientId: user.clientId!, brick: { territory: plan.territory } },
             date: {
               gte: referenceCycle.startDate,
               lt: new Date(referenceCycle.endDate.getTime() + 86_400_000),
@@ -148,8 +150,8 @@ export async function getPlanStats(planId: string): Promise<PlanStats> {
           select: { type: true, accountId: true, account: { select: { brickCode: true } } },
         })
       : Promise.resolve([]),
-    db.account.findMany({
-      where: { brick: { territory: plan.territory } },
+    rdb.account.findMany({
+      where: { clientId: user.clientId!, brick: { territory: plan.territory } },
       select: {
         id: true,
         name: true,
@@ -365,6 +367,7 @@ function pick({ call, evtAtt, aemail }: Activity): Activity {
 }
 
 /** Rang d'une valeur de qualification : chaque « + » ajoute un cran, chaque « - » en retire un. */
-function potentialScore(value: string) {
+/** Score d'une valeur de potentiel : « HTA++ » > « HTA+ » > « HTA- ». */
+export function potentialScore(value: string) {
   return (value.match(/\+/g)?.length ?? 0) - (value.match(/-/g)?.length ?? 0);
 }

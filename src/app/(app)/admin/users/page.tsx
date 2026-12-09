@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { requireRole } from "@/lib/dal";
+import { requireClientAdmin } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { isRole } from "@/lib/roles";
 import type { Prisma } from "@/generated/prisma/client";
@@ -21,7 +21,8 @@ const ROLE_STYLE = {
   FIELD_MANAGER: "bg-fuchsia-500/10 text-fuchsia-700 dark:text-fuchsia-300",
   TEAM_MANAGER: "bg-amber-500/10 text-amber-800 dark:text-amber-300",
   HQ_USER: "bg-sky-500/10 text-sky-700 dark:text-sky-300",
-  ADMIN: "bg-foreground/10 text-foreground/80",
+  CLIENT_ADMIN: "bg-foreground/10 text-foreground/80",
+  SUPER_ADMIN: "bg-foreground/10 text-foreground/80",
 } as const;
 
 async function UsersContent({
@@ -29,7 +30,7 @@ async function UsersContent({
 }: {
   searchParams: PageProps<"/admin/users">["searchParams"];
 }) {
-  await requireRole("ADMIN");
+  const admin = await requireClientAdmin();
   const [params, t, format] = await Promise.all([searchParams, getTranslations(), getFormatter()]);
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
   const q = one(params.q).trim();
@@ -37,6 +38,7 @@ async function UsersContent({
   const status = one(params.status);
 
   const where: Prisma.UserWhereInput = {
+    clientId: admin.clientId,
     ...(isRole(role) && { role }),
     ...((status === "ACTIVE" || status === "INACTIVE") && { status }),
     ...(q && {
@@ -66,7 +68,7 @@ async function UsersContent({
       },
       orderBy: [{ status: "asc" }, { lastName: "asc" }, { firstName: "asc" }],
     }),
-    db.user.count(),
+    db.user.count({ where: { clientId: admin.clientId } }),
   ]);
 
   return (

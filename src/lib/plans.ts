@@ -1,11 +1,12 @@
 import "server-only";
 import { notFound, redirect } from "next/navigation";
-import { db } from "@/lib/db";
+import { getClientDb } from "@/lib/client-db";
 import { getCurrentUser, requireRole } from "@/lib/dal";
 import type { Prisma } from "@/generated/prisma/client";
 import type { PlanStatus } from "@/generated/prisma/enums";
 import { planScopeFor } from "@/lib/plan-access";
 import type { EditorTarget } from "@/app/(app)/field/plans/[planId]/plan-editor";
+import { getKpisByBrick, getTeamDisplay } from "@/lib/team-display";
 
 // Statuts dans lesquels le délégué peut modifier son plan directement.
 // Le plan en cours (ACTIVE) passera par une demande de modification validée par le manager.
@@ -45,8 +46,9 @@ const PLAN_VIEW_SELECT = {
 
 type PlanView = NonNullable<Awaited<ReturnType<typeof findPlanView>>>;
 
-function findPlanView(where: Prisma.PlanWhereInput) {
-  return db.plan.findFirst({ where, select: PLAN_VIEW_SELECT });
+async function findPlanView(where: Prisma.PlanWhereInput) {
+  const rdb = await getClientDb();
+  return rdb.plan.findFirst({ where, select: PLAN_VIEW_SELECT });
 }
 
 function sortTargets(plan: PlanView) {
@@ -69,7 +71,9 @@ export async function getOwnPlanForEditor(planId: string) {
 /** Plan en lecture seule pour le manager d'équipe (son équipe) ou le siège (tous). 404 sinon. */
 export async function getPlanForOverview(planId: string) {
   const user = await requireRole("TEAM_MANAGER", "HQ_USER");
-  const plan = await findPlanView({ AND: [{ id: planId }, planScopeFor(user)!] });
+  const scope = planScopeFor(user);
+  if (!scope) notFound();
+  const plan = await findPlanView({ AND: [{ id: planId }, scope] });
   if (!plan) notFound();
   return sortTargets(plan);
 }
@@ -99,7 +103,8 @@ export async function requireEditableTarget(targetId: string) {
         : null;
   if (!scope) throw new Error("Not allowed to edit plans");
 
-  const target = await db.target.findFirst({
+  const rdb = await getClientDb();
+  const target = await rdb.target.findFirst({
     where: { id: targetId, plan: scope.plan },
     select: { id: true, planId: true, accountId: true, account: { select: { name: true } } },
   });
@@ -117,7 +122,8 @@ export async function requireEditableTarget(targetId: string) {
 /** Plan modifiable du délégué connecté. Lève une erreur sinon (à utiliser dans les server actions). */
 export async function requireEditablePlan(planId: string) {
   const user = await requireRole("FIELD_USER");
-  const plan = await db.plan.findFirst({
+  const rdb = await getClientDb();
+  const plan = await rdb.plan.findFirst({
     where: { id: planId, ownerId: user.id, status: { in: EDITABLE_STATUSES } },
     select: { id: true, ownerId: true, territory: true, cycle: { select: { startDate: true } } },
   });
@@ -138,9 +144,13 @@ export type Candidate = {
   workplace: string | null;
   brick: string;
   qualifs: { label: string; value: string; color: string | null }[];
+  /** KPI de la zone du PDS affichés à l'équipe (configuration de l'équipe). */
+  kpis: Record<string, number>;
   lastCycle: { call: number; evtAtt: number; aemail: number };
   /** Date de la dernière visite (tous cycles confondus), au format ISO. */
   lastCallDate: string | null;
+  /** Activité cumulée du PDS pour l'équipe du délégué (table AccountTeam, importée du CRM). */
+  team: { call: number; evtAtt: number; aemail: number; lastCallDate: string | null } | null;
 };
 
 /**
@@ -150,8 +160,9 @@ export type Candidate = {
  */
 export async function getAddTargetData(planId: string) {
   const user = await requireRole("FIELD_USER");
+  const rdb = await getClientDb();
 
-  const plan = await db.plan.findFirst({
+  const plan = await rdb.plan.findFirst({
     where: { id: planId, ownerId: user.id },
     select: {
       id: true,
@@ -167,14 +178,15 @@ export async function getAddTargetData(planId: string) {
   if (!isEditable(plan.status)) redirect(`/field/plans/${plan.id}`);
 
   // Cycle précédent = le dernier cycle terminé avant le début de celui du plan.
-  const previousCycle = await db.cycle.findFirst({
-    where: { endDate: { lt: plan.cycle.startDate } },
+  const previousCycle = await rdb.cycle.findFirst({
+    where: { clientId: user.clientId!, endDate: { lt: plan.cycle.startDate } },
     orderBy: { endDate: "desc" },
     select: { code: true, startDate: true, endDate: true },
   });
 
-  const accounts = await db.account.findMany({
+  const accounts = await rdb.account.findMany({
     where: {
+      clientId: user.clientId!,
       brick: { territory: plan.territory },
       id: { notIn: plan.targets.map((t) => t.accountId) },
     },
@@ -190,14 +202,25 @@ export async function getAddTargetData(planId: string) {
         select: { label: true, value: true, color: true },
         orderBy: { label: "desc" },
       },
+      teamStats: plan.owner.team
+        ? {
+            where: { team: plan.owner.team },
+            select: { nbCall: true, nbEvtAtt: true, nbAprvdEmail: true, lastCallDate: true },
+          }
+        : false,
     },
     orderBy: [{ brickCode: "asc" }, { lastName: "asc" }, { name: "asc" }],
   });
   const ids = accounts.map((a) => a.id);
 
-  const [cycleActivity, lastCalls] = await Promise.all([
+  const display = await getTeamDisplay(plan.owner.team);
+  const [kpisByBrick, cycleActivity, lastCalls] = await Promise.all([
+    getKpisByBrick(
+      display,
+      accounts.map((a) => a.brickCode),
+    ),
     previousCycle
-      ? db.activity.groupBy({
+      ? rdb.activity.groupBy({
           by: ["accountId", "type"],
           where: {
             accountId: { in: ids },
@@ -206,7 +229,7 @@ export async function getAddTargetData(planId: string) {
           _count: { _all: true },
         })
       : Promise.resolve([]),
-    db.activity.groupBy({
+    rdb.activity.groupBy({
       by: ["accountId"],
       where: { accountId: { in: ids }, type: "CALL" },
       _max: { date: true },
@@ -222,22 +245,37 @@ export async function getAddTargetData(planId: string) {
   }
   const lastCallById = new Map(lastCalls.map((r) => [r.accountId, r._max.date]));
 
-  const candidates: Candidate[] = accounts.map((a) => ({
-    id: a.id,
-    name: a.name,
-    type: a.type,
-    specialty: a.specialty,
-    workplace: a.workplace,
-    brick: a.brickCode ?? "—",
-    qualifs: a.qualifs,
-    lastCycle: counts.get(a.id) ?? { call: 0, evtAtt: 0, aemail: 0 },
-    lastCallDate: lastCallById.get(a.id)?.toISOString() ?? null,
-  }));
+  const candidates: Candidate[] = accounts.map((a) => {
+    const stats = a.teamStats?.[0];
+    const team = stats
+      ? {
+          call: stats.nbCall,
+          evtAtt: stats.nbEvtAtt,
+          aemail: stats.nbAprvdEmail,
+          lastCallDate: stats.lastCallDate?.toISOString() ?? null,
+        }
+      : null;
+    return {
+      id: a.id,
+      name: a.name,
+      type: a.type,
+      specialty: a.specialty,
+      workplace: a.workplace,
+      brick: a.brickCode ?? "—",
+      qualifs: a.qualifs,
+      kpis: (a.brickCode && kpisByBrick.get(a.brickCode)) || {},
+      lastCycle: counts.get(a.id) ?? { call: 0, evtAtt: 0, aemail: 0 },
+      // La dernière visite connue du CRM (AccountTeam) prime sur celle des activités importées.
+      lastCallDate: team?.lastCallDate ?? lastCallById.get(a.id)?.toISOString() ?? null,
+      team,
+    };
+  });
 
   return {
-    plan: { id: plan.id, name: plan.name },
+    plan: { id: plan.id, name: plan.name, team: plan.owner.team },
     previousCycle: previousCycle?.code ?? null,
     candidates,
+    display,
   };
 }
 
@@ -245,8 +283,24 @@ function endOfDay(date: Date) {
   return new Date(date.getTime() + 24 * 60 * 60 * 1000 - 1);
 }
 
+/**
+ * Colonnes configurées pour l'équipe du délégué propriétaire du plan, avec les valeurs des KPI
+ * affichés pour les zones de ses cibles.
+ */
+export async function getPlanDisplay(plan: PlanView) {
+  const display = await getTeamDisplay(plan.owner.team);
+  const kpisByBrick = await getKpisByBrick(
+    display,
+    plan.targets.map((t) => t.account.brickCode),
+  );
+  return { display, kpisByBrick };
+}
+
 /** Cibles du plan au format attendu par l'éditeur (composant client). */
-export function toEditorTargets(plan: PlanView): EditorTarget[] {
+export function toEditorTargets(
+  plan: PlanView,
+  kpisByBrick: Map<string, Record<string, number>> = new Map(),
+): EditorTarget[] {
   return plan.targets.map((t) => ({
     id: t.id,
     name: t.account.name,
@@ -261,5 +315,6 @@ export function toEditorTargets(plan: PlanView): EditorTarget[] {
     qualifs: t.account.qualifs
       .filter((q) => !plan.owner.team || q.team === plan.owner.team)
       .map(({ label, value, color }) => ({ label, value, color })),
+    kpis: (t.account.brickCode && kpisByBrick.get(t.account.brickCode)) || {},
   }));
 }

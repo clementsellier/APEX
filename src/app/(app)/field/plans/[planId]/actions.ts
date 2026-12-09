@@ -5,7 +5,13 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/dal";
 import { requireEditableTarget } from "@/lib/plans";
-import { lockPlan, MAX_COMMENT, recordManagerChange, transitionPlan } from "@/lib/plan-workflow";
+import {
+  lockPlan,
+  MAX_COMMENT,
+  recordManagerChange,
+  touchPlan,
+  transitionPlan,
+} from "@/lib/plan-workflow";
 
 const MAX_GOAL = 99;
 
@@ -38,7 +44,11 @@ export async function saveTargetGoals(input: z.input<typeof goalsSchema>): Promi
         where: { id: targetId },
         select: GOAL_FIELDS,
       });
-      await tx.target.update({ where: { id: targetId }, data: goals });
+      await tx.target.update({
+        where: { id: targetId },
+        data: { ...goals, updatedById: target.user.id },
+      });
+      await touchPlan(tx, target.planId, target.user.id);
       if (target.user.role === "FIELD_MANAGER") {
         await recordManagerChange(tx, {
           planId: target.planId,
@@ -63,6 +73,7 @@ export async function removeTarget(targetId: string): Promise<SaveResult> {
     return await db.$transaction(async (tx) => {
       if ((await lockPlan(tx, target.planId)) !== target.status) return { ok: false };
       const removed = await tx.target.delete({ where: { id: targetId }, select: GOAL_FIELDS });
+      await touchPlan(tx, target.planId, target.user.id);
       if (target.user.role === "FIELD_MANAGER") {
         await recordManagerChange(tx, {
           planId: target.planId,

@@ -25,7 +25,8 @@
     "FIELD_MANAGER": "Manager terrain",
     "TEAM_MANAGER": "Manager d'équipe",
     "HQ_USER": "Siège",
-    "ADMIN": "Administrateur"
+    "CLIENT_ADMIN": "Admin client",
+    "SUPER_ADMIN": "Super admin"
   },
   "Home": {
     "hello": "Bonjour, {name}",
@@ -126,7 +127,8 @@
       "specialty": "Spécialité",
       "place": "Lieu",
       "lastCycle": "Activité {cycle}",
-      "lastCall": "Dernière visite"
+      "lastCall": "Dernière visite",
+      "teamActivity": "Historique {team}"
     },
     "short": {
       "call": "Vis.",
@@ -143,7 +145,8 @@
     "undo": "Annuler",
     "empty": "Aucun PDS ne correspond à ces filtres.",
     "emptyAll": "Tous ces comptes de votre secteur sont déjà dans le plan.",
-    "error": "L'opération a échoué. Rechargez la page et réessayez."
+    "error": "L'opération a échoué. Rechargez la page et réessayez.",
+    "teamActivityHint": "Activité cumulée du PDS pour l'équipe {team} (CRM) : visites, événements, e-mails approuvés"
   },
   "Submit": {
     "button": "Envoyer au manager",
@@ -176,7 +179,8 @@
       "SUBMITTED": "Envoyé en validation",
       "VALIDATED": "Validé",
       "RETURNED": "Renvoyé au délégué",
-      "UPDATED_BY_MANAGER": "Modifié par le manager"
+      "UPDATED_BY_MANAGER": "Modifié par le manager",
+      "COMMENTED": "Message"
     },
     "notice": {
       "submitted": {
@@ -272,7 +276,8 @@
       "cycles": "Cycles",
       "plans": "Plans de cycle",
       "map": "Carte",
-      "data": "Données"
+      "data": "Données",
+      "kpis": "KPI"
     },
     "status": {
       "ACTIVE": "Actif",
@@ -435,6 +440,65 @@
         "nameTaken": "Cette équipe existe déjà.",
         "hasUsers": "Des utilisateurs sont rattachés à cette équipe : changez-les d'équipe avant de la supprimer.",
         "failed": "L'enregistrement a échoué."
+      },
+      "configure": "Configurer",
+      "config": {
+        "back": "Équipes",
+        "title": "Configuration de l'équipe {team}",
+        "intro": "Qualifications et KPI affichés aux délégués et managers de l'équipe dans les tableaux de PDS (plan, ajout de cibles).",
+        "qualifs": {
+          "title": "Qualifications des PDS",
+          "intro": "Cochez celles à afficher, renommez-les pour l'équipe et classez-les. Les nouvelles qualifications importées apparaissent ici.",
+          "empty": "Aucune qualification importée pour cette équipe (onglet Données → Qualifications des PDS)."
+        },
+        "kpis": {
+          "title": "KPI des PDS",
+          "intro": "KPI de la zone (UGA) du PDS, affichés en colonnes. Aucun par défaut.",
+          "empty": "Aucun KPI défini."
+        },
+        "col": {
+          "visible": "Affiché",
+          "qualif": "Qualification",
+          "accounts": "PDS qualifiés",
+          "kpi": "KPI",
+          "unit": "Unité",
+          "title": "Libellé pour l'équipe",
+          "order": "Ordre"
+        },
+        "up": "Monter",
+        "down": "Descendre",
+        "save": "Enregistrer la configuration",
+        "saved": "Configuration enregistrée.",
+        "failed": "L'enregistrement a échoué. Réessayez."
+      },
+      "bu": {
+        "none": "— Aucune BU —",
+        "new": "+ Nouvelle BU…",
+        "backToList": "Revenir à la liste des BU"
+      },
+      "costs": {
+        "title": "Coûts",
+        "intro": "Chiffrent les plans de l'équipe dans la vue coûts : une visite coûte le coût d'une journée divisé par le nombre de visites par jour. Laisser vide si inconnu.",
+        "dayCost": {
+          "label": "Coût d'une journée",
+          "hint": "Coût complet d'une journée de travail d'un délégué"
+        },
+        "callsPerDay": {
+          "label": "Visites par jour",
+          "hint": "Nombre moyen de visites réalisées en une journée"
+        },
+        "evtAttCost": {
+          "label": "Coût par événement",
+          "hint": "Par participation d'un médecin à un événement"
+        },
+        "aemailCost": {
+          "label": "Coût par e-mail",
+          "hint": "Par e-mail approuvé envoyé"
+        },
+        "save": "Enregistrer les coûts",
+        "saved": "Coûts enregistrés.",
+        "invalid": "Valeurs invalides : nombres positifs, visites par jour supérieures à 0.",
+        "failed": "L'enregistrement a échoué. Réessayez."
       }
     },
     "plans": {
@@ -461,11 +525,35 @@
         "call": "Visites",
         "evtAtt": "Événements",
         "aemail": "E-mails"
+      },
+      "create": {
+        "title": "Nouveau plan de cycle",
+        "hint": "Créer un plan vide pour un délégué",
+        "submit": "Créer le plan",
+        "chooseOwner": "Choisir un délégué…",
+        "created": "Plan {name} créé « en création ».",
+        "field": {
+          "cycleId": "Cycle",
+          "ownerId": "Délégué (owner)",
+          "territory": "Territoire",
+          "name": "Nom du plan",
+          "theoreticalGoalCall": "nbCall théorique"
+        },
+        "errors": {
+          "required": "Obligatoire.",
+          "invalidNumber": "Nombre entier attendu.",
+          "unknownCycle": "Cycle inconnu.",
+          "unknownOwner": "Délégué introuvable ou inactif.",
+          "unknownTerritory": "Territoire absent du découpage.",
+          "nameTaken": "Ce nom de plan existe déjà pour ce client.",
+          "ownerHasPlan": "Ce délégué a déjà un plan sur ce cycle.",
+          "failed": "La création a échoué. Réessayez."
+        }
       }
     },
     "map": {
       "title": "Carte des zones",
-      "intro": "Sectorisation des UGA IQVIA : chaque UGA est rattachée à un secteur, lui-même attribué à un délégué.",
+      "intro": "Sectorisation des UGA : chaque UGA est rattachée à un secteur, lui-même attribué à un délégué.",
       "empty": "Aucun contour d'UGA importé : chargez le fichier GeoJSON IQVIA ci-dessous.",
       "withoutShape": "{count} UGA sur {total} n'ont pas de contour.",
       "aria": "Carte des UGA et des secteurs",
@@ -501,8 +589,20 @@
         "title": "Importer le découpage territorial",
         "intro": "Contours des zones (GeoJSON) et/ou liste des zones avec leur secteur (Excel). Chaque client peut charger son propre découpage : UGA IQVIA, bricks, codes postaux, zones maison… Analysez d'abord : rien n'est modifié avant de cliquer sur « Importer ».",
         "geo": "Contours des zones",
-        "geoHint": "GeoJSON en coordonnées GPS (WGS84), une entité par zone. 25 Mo maximum.",
+        "geoHint": "GeoJSON en coordonnées GPS (WGS84), une entité par zone. 100 Mo maximum.",
         "list": "Liste des zones (facultatif)",
+        "zoneList": {
+          "show": "Voir la liste",
+          "hide": "Masquer",
+          "download": "Télécharger la liste ({count, plural, one {# ligne} other {# lignes}}, CSV)",
+          "zone": "Zone",
+          "from": "Ancien secteur",
+          "to": "Nouveau secteur",
+          "plans": "Plans",
+          "sector": "Secteur",
+          "zones": "Zones",
+          "accounts": "PDS"
+        },
         "listHint": "Excel : colonne UGA, Brick, Zone ou Code, et si besoin Département et Secteur. Elle l'emporte sur le GeoJSON.",
         "mapping": "Propriétés à utiliser",
         "detected": "{count, plural, one {# zone détectée} other {# zones détectées}}",
@@ -540,10 +640,10 @@
         "created": "{count, plural, =0 {aucune nouvelle zone} one {# nouvelle zone} other {# nouvelles zones}}",
         "moved": "{count, plural, =0 {aucun changement de secteur} one {# zone change de secteur} other {# zones changent de secteur}}",
         "removed": "{count, plural, =0 {aucune zone supprimée} one {# zone supprimée} other {# zones supprimées}}",
-        "withoutShape": "{count, plural, one {# zone} other {# zones}} de la liste sans contour : {codes}…",
-        "sectors": "Secteurs :",
-        "movedWithPlans": "Ces zones changent de secteur alors que des plans y ciblent des PDS : {codes}",
-        "kept": "{count, plural, one {# zone absente du fichier est gardée} other {# zones absentes du fichier sont gardées}}, sans contour, car des PDS y sont rattachés : {codes}… Réimportez les PDS avec les nouveaux codes, puis relancez cet import.",
+        "withoutShape": "{count, plural, one {# zone} other {# zones}} de la liste sans contour",
+        "sectors": "{count, plural, one {# secteur} other {# secteurs}} après import",
+        "movedWithPlans": "{count, plural, one {# zone change} other {# zones changent}} de secteur alors que des plans y ciblent des PDS (marquées ⚠ dans la liste des changements de secteur).",
+        "kept": "{count, plural, one {# zone absente du fichier est gardée} other {# zones absentes du fichier sont gardées}} sans contour : {accounts, plural, one {# PDS n’apparaîtra} other {# PDS n’apparaîtront}} plus sur la carte. Réimportez les PDS avec les nouveaux codes, puis relancez cet import.",
         "errors": {
           "noFile": "Choisissez au moins un fichier.",
           "noCodeProperty": "Choisissez la propriété qui contient le code de la zone.",
@@ -574,7 +674,9 @@
         "updated": "À mettre à jour",
         "skipped": "Lignes ignorées",
         "plans_created": "Plans à créer",
-        "plans_updated": "Plans à compléter"
+        "plans_updated": "Plans existants",
+        "targets_created": "Cibles à créer",
+        "targets_updated": "Cibles existantes"
       },
       "issuesTitle": "{errors, plural, =0 {Aucune erreur} one {# erreur} other {# erreurs}} · {warnings, plural, =0 {aucun avertissement} one {# avertissement} other {# avertissements}}",
       "line": "ligne {line}",
@@ -588,13 +690,21 @@
           "title": "Qualifications des PDS",
           "intro": "Qualifications par équipe (potentiel, HTA…) avec leur couleur. À importer après les PDS."
         },
+        "accountTeams": {
+          "title": "Activité des PDS par équipe",
+          "intro": "Par PDS et par équipe : nombre de visites, date de la dernière visite, e-mails approuvés, événements. Affichée au délégué quand il cherche un PDS. À importer après les PDS."
+        },
         "users": {
           "title": "Utilisateurs",
           "intro": "Clé : e-mail. Les nouveaux comptes n'ont pas de mot de passe : générez-le depuis la fiche de l'utilisateur."
         },
         "plans": {
           "title": "Plans de cycle",
-          "intro": "Une ligne par cible (cycle, délégué, PDS, objectifs) ; sans PDS, crée un plan vide. Colonne facultative callObjectifTheorique : objectif théorique de visites du plan. Les plans sont créés « en création »."
+          "intro": "Une ligne par plan : territoire, nom du plan (unique), délégué (e-mail ou ID CRM), cycle et nbCallThéorique. Les plans sont créés « en création » ; un plan existant n'est écrasé qu'après confirmation."
+        },
+        "targets": {
+          "title": "Cibles des plans",
+          "intro": "Une ligne par cible : nom du plan, ID CRM du PDS et objectifs calculés (facultatifs). Une nouvelle cible démarre avec les objectifs calculés. À importer après les plans."
         }
       },
       "errors": {
@@ -627,10 +737,20 @@
         "unknownCycle": "Cycle inconnu : {value}.",
         "unknownOwner": "Délégué introuvable : {value}.",
         "ownerWithoutTerritory": "Délégué sans secteur : {value}.",
-        "planLocked": "Plan déjà envoyé ou validé, non modifié : {value}.",
+        "planLocked": "Plan déjà envoyé ou validé, non modifiable : {value}.",
         "invalidGoal": "Objectifs invalides : {value} (entiers de 0 à 99).",
         "outsideTerritory": "PDS hors du secteur du délégué : {value}.",
-        "newTeam": "Équipe absente du référentiel, elle sera créée : {value}."
+        "newTeam": "Équipe absente du référentiel, elle sera créée : {value}.",
+        "otherClient": "Adresse ou client d'un autre client : {value}.",
+        "invalidNumber": "Nombre invalide : « {value} » (entier attendu).",
+        "invalidDate": "Date invalide : « {value} » (AAAA-MM-JJ ou JJ/MM/AAAA).",
+        "unknownTerritory": "Territoire inconnu dans le découpage du client : {value}.",
+        "duplicateOf": "Doublon de la ligne {value} : ligne non intégrée.",
+        "planConflict": "Le nom et le délégué désignent deux plans différents : {value}.",
+        "ownerOtherTerritory": "Territoire différent du secteur du délégué : {value}.",
+        "unknownPlan": "Plan inconnu : {value} (importez d'abord les plans).",
+        "invalidCalculatedGoal": "Objectifs calculés invalides : {value} (entiers de 0 à 999 ou vide).",
+        "outsidePlanTerritory": "PDS hors du territoire du plan : {value}."
       },
       "export": {
         "title": "Export des plans pour le CRM",
@@ -639,7 +759,40 @@
         "allCycles": "Tous les cycles",
         "includeAll": "Inclure les plans non validés",
         "download": "Télécharger"
+      },
+      "abandon": "Abandonner",
+      "existing": {
+        "legend": "Lignes déjà présentes",
+        "plans": "{count, plural, one {# plan existe déjà} other {# plans existent déjà}} (même nom, ou même délégué sur le cycle). Que faire ?",
+        "targets": "{count, plural, one {# cible existe déjà} other {# cibles existent déjà}} dans son plan. Que faire ?",
+        "overwrite": "Écraser {count, plural, one {la ligne existante} other {les # lignes existantes}}",
+        "skip": "Ne pas {count, plural, one {l'intégrer} other {les intégrer}} (seules les nouvelles lignes sont importées)",
+        "kept": "{count, plural, one {# ligne existante laissée} other {# lignes existantes laissées}} telle quelle."
+      },
+      "log": {
+        "download": "Télécharger le journal des anomalies (CSV)",
+        "line": "Ligne",
+        "severity": "Gravité",
+        "message": "Message",
+        "error": "Erreur",
+        "warning": "Avertissement"
       }
+    },
+    "kpis": {
+      "title": "KPI des zones",
+      "intro": "Nommez les KPI de vos UGA (valeurs de la table des KPI de zone) et choisissez le KPI principal : il est croisé avec les visites planifiées dans l'analyse par UGA du siège.",
+      "col": {
+        "key": "Clé",
+        "label": "Libellé",
+        "unit": "Unité",
+        "bricks": "UGA renseignées",
+        "range": "Min → max",
+        "main": "Principal"
+      },
+      "noMain": "Aucun KPI principal",
+      "save": "Enregistrer les KPI",
+      "saved": "KPI enregistrés.",
+      "failed": "L'enregistrement a échoué. Réessayez."
     }
   },
   "Map": {
@@ -791,5 +944,319 @@
       "aemail": "E-mails"
     },
     "details": "Voir le détail par UGA"
+  },
+  "Impersonation": {
+    "banner": "Connecté en tant que {name} ({role}) — session de {actor}, fin automatique à {time}.",
+    "stop": "Revenir à mon compte",
+    "open": "Se connecter en tant que…",
+    "title": "Se connecter en tant que {name}",
+    "intro": "Vous verrez l'application exactement comme cet utilisateur, pendant 1 h au plus. La connexion est journalisée avec son motif.",
+    "reason": "Motif",
+    "reasonPlaceholder": "Ex. : assistance demandée par l'utilisateur",
+    "submit": "Se connecter",
+    "cancel": "Annuler",
+    "errors": {
+      "reason": "Indiquez un motif (5 caractères au moins).",
+      "notAllowed": "Vous ne pouvez pas vous connecter en tant que cet utilisateur.",
+      "nested": "Revenez d'abord à votre compte.",
+      "failed": "La connexion a échoué. Réessayez."
+    }
+  },
+  "Super": {
+    "nav": {
+      "label": "Super admin",
+      "clients": "Clients",
+      "users": "Utilisateurs",
+      "log": "Journal"
+    },
+    "clients": {
+      "title": "Clients",
+      "intro": "Laboratoires utilisant APEX : chaque client a ses utilisateurs, ses cycles et ses PDS.",
+      "new": "Nouveau client",
+      "empty": "Aucun client.",
+      "backToList": "← Clients",
+      "col": {
+        "id": "Identifiant",
+        "name": "Société",
+        "country": "Pays",
+        "city": "Ville",
+        "status": "Statut",
+        "users": "Utilisateurs",
+        "admins": "Admins"
+      },
+      "status": {
+        "ACTIVE": "Actif",
+        "INACTIVE": "Inactif"
+      },
+      "field": {
+        "id": "Identifiant client",
+        "name": "Nom de la société",
+        "country": "Pays",
+        "addressLine1": "Adresse (ligne 1)",
+        "addressLine2": "Adresse (ligne 2)",
+        "postalCode": "Code postal",
+        "city": "Ville",
+        "status": "Statut"
+      },
+      "hint": {
+        "id": "Ex. CL01 : lettres, chiffres, _ ou -. Non modifiable ensuite.",
+        "status": "Inactif : plus aucun utilisateur du client ne peut se connecter."
+      },
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "saved": "Client enregistré.",
+      "errors": {
+        "required": "Champ obligatoire.",
+        "idFormat": "Lettres, chiffres, _ ou - (20 caractères au plus).",
+        "idTaken": "Cet identifiant existe déjà.",
+        "failed": "L'enregistrement a échoué."
+      },
+      "admins": {
+        "title": "Admins du client",
+        "intro": "Les admins client gèrent le back-office de leur client et peuvent se connecter en tant que ses utilisateurs.",
+        "none": "Aucun admin client pour l'instant.",
+        "create": "Créer un admin client",
+        "firstName": "Prénom",
+        "lastName": "Nom",
+        "email": "E-mail",
+        "submit": "Créer",
+        "created": "Compte créé. Mot de passe provisoire, à transmettre de façon sûre (affiché une seule fois) :",
+        "errors": {
+          "required": "Prénom, nom et e-mail sont obligatoires.",
+          "invalidEmail": "E-mail invalide.",
+          "emailTaken": "Cet e-mail est déjà utilisé.",
+          "inactiveClient": "Le client est inactif.",
+          "failed": "La création a échoué."
+        }
+      },
+      "map": {
+        "title": "Carte et sectorisation",
+        "stats": "{zones, plural, =0 {Aucune zone} one {# zone} other {# zones}} ({shapes} avec contour), {sectors, plural, =0 {aucun secteur} one {# secteur} other {# secteurs}} · {accounts} PDS dont {located} rattachés à une zone. Le fichier GeoJSON (et la liste Excel facultative) ne concerne que ce client.",
+        "failed": "L'aperçu de la carte n'a pas pu être chargé.",
+        "progress": {
+          "prepare": "Préparation des données de la carte…",
+          "download": "Téléchargement de la carte… {percent} %",
+          "build": "Construction de la carte…"
+        }
+      }
+    },
+    "users": {
+      "title": "Utilisateurs",
+      "intro": "Recherchez un utilisateur par e-mail ou par nom pour vous connecter à sa place.",
+      "search": "E-mail, prénom ou nom",
+      "client": "Client",
+      "allClients": "Tous les clients",
+      "submit": "Rechercher",
+      "empty": "Aucun utilisateur ne correspond.",
+      "hint": "Saisissez au moins 2 caractères ou choisissez un client.",
+      "col": {
+        "name": "Nom",
+        "email": "E-mail",
+        "client": "Client",
+        "role": "Rôle",
+        "status": "Statut"
+      },
+      "inactive": "Inactif",
+      "more": "Seuls les 50 premiers résultats sont affichés : affinez la recherche."
+    },
+    "log": {
+      "title": "Journal des connexions « en tant que »",
+      "intro": "Les 100 dernières demandes, de la plus récente à la plus ancienne.",
+      "empty": "Aucune connexion pour l'instant.",
+      "col": {
+        "date": "Date",
+        "actor": "Par",
+        "target": "En tant que",
+        "reason": "Motif",
+        "duration": "Fin"
+      },
+      "notStarted": "non utilisée",
+      "ongoing": "en cours"
+    }
+  },
+  "ImportProgress": {
+    "steps": {
+      "upload": "Envoi du fichier",
+      "read": "Lecture du fichier",
+      "analyze": "Analyse des lignes",
+      "write": "Enregistrement en base"
+    },
+    "bytes": "{done} / {total}",
+    "count": "{done, number} / {total, number}"
+  },
+  "Costs": {
+    "link": "Coûts et budgets",
+    "back": "Accueil",
+    "title": "Coûts et budgets",
+    "intro": "Budget des plans planifiés : objectifs des cibles chiffrés avec les coûts de chaque équipe.",
+    "cycle": "Cycle",
+    "empty": "Aucun plan sur ce périmètre.",
+    "missing": "{count, plural, one {Coûts non renseignés pour l'équipe {teams} : ses plans ne sont pas chiffrés.} other {Coûts non renseignés pour les équipes {teams} : leurs plans ne sont pas chiffrés.}} L'administrateur les saisit dans Équipes → Configuration.",
+    "vsCycle": "vs {cycle}",
+    "noPrevious": "Pas de cycle précédent",
+    "tile": {
+      "budget": "Budget planifié {cycle}",
+      "perTarget": "Coût par médecin ciblé",
+      "targets": "{count, plural, one {# médecin ciblé} other {# médecins ciblés}}",
+      "days": "Journées de travail",
+      "plans": "{count, plural, one {# plan} other {# plans}}",
+      "perRep": "Budget moyen par délégué",
+      "perRepHint": "Coût moyen d'un plan"
+    },
+    "byManager": "Par manager terrain (DR)",
+    "byRep": "Par délégué",
+    "byBrick": "Par UGA (zones les plus coûteuses)",
+    "col": {
+      "manager": "Manager terrain",
+      "rep": "Délégué",
+      "status": "Statut",
+      "targets": "Médecins ciblés",
+      "calls": "Visites",
+      "days": "Journées",
+      "budget": "Budget",
+      "perTarget": "Coût / médecin",
+      "delta": "Évol. vs {cycle}",
+      "deltaShort": "Évolution",
+      "plans": "Plans",
+      "brick": "UGA",
+      "territory": "Secteur"
+    },
+    "notPriced": "Non chiffré",
+    "moreBricks": "… et {count, plural, one {# autre UGA} other {# autres UGA}}",
+    "method": "Budget = visites ÷ visites par jour × coût d'une journée + événements × coût unitaire + e-mails × coût unitaire. L'évolution compare au plan du même délégué (ou du même secteur) au cycle précédent, chiffré avec les coûts actuels."
+  },
+  "Analysis": {
+    "link": "Analyse par UGA",
+    "title": "Analyse par UGA",
+    "intro": "Visites planifiées par les délégués face aux visites du cycle précédent, aux visites calculées et au potentiel de chaque zone.",
+    "tile": {
+      "planned": "Visites planifiées",
+      "plannedSplit": "{draft} en préparation · {validated} validées",
+      "vsN1": "Évolution vs {cycle}",
+      "n1Visits": "{count, plural, =0 {aucune visite réalisée} one {# visite réalisée} other {# visites réalisées}} au cycle précédent",
+      "noActivity": "Pas de visites réalisées en base (CRM non connecté)",
+      "vsCalculated": "Planifié / calculé",
+      "calculated": "{count} visites calculées par l'algorithme",
+      "noCalculated": "Pas encore de visites calculées",
+      "hpCoverage": "Médecins {best} ciblés",
+      "hpCoverageSub": "{targeted} sur {total}",
+      "hpShare": "Part des visites sur le potentiel",
+      "perHp": "{value} visites par médecin à potentiel",
+      "coverage": "Couverture des médecins",
+      "coverageSub": "{targeted} ciblés sur {total}"
+    },
+    "territories": {
+      "title": "Visites par secteur",
+      "intro": "Réalisé au cycle précédent, calculé et planifié, sur une même échelle.",
+      "visitsN1": "Réalisées {cycle}",
+      "calculated": "Calculées",
+      "planned": "Planifiées",
+      "legend": "Séries",
+      "tip": "Secteur {territory}",
+      "empty": "Aucun secteur."
+    },
+    "mix": {
+      "title": "Répartition par {label}",
+      "intro": "Part de chaque classe dans les médecins du client, puis dans les visites planifiées.",
+      "doctors": "Médecins",
+      "planned": "Visites planifiées",
+      "others": "Autres classes",
+      "none": "Non qualifiés",
+      "legend": "Classes de {label}",
+      "empty": "Aucune qualification de potentiel importée.",
+      "note": "Si les visites suivent le potentiel, les segments foncés sont plus larges sur la seconde barre. Classes de {label} du meilleur au moins bon."
+    },
+    "butterfly": {
+      "title": "Potentiel et visites par UGA",
+      "intro": "À gauche, les médecins {best} de chaque UGA ; à droite, les visites planifiées. Triez pour repérer les zones à fort potentiel peu visitées.",
+      "left": "Médecins {best}",
+      "right": "Visites planifiées",
+      "leftShort": "Potentiel",
+      "rightShort": "Visites",
+      "brick": "UGA",
+      "legend": "Mesures",
+      "sortBy": "Trier par",
+      "sort": {
+        "potential": "KPI",
+        "visits": "Visites",
+        "index": "Indice visites / KPI"
+      },
+      "aria": "{brick} : {left} {value}, {visits} visites planifiées",
+      "tip": {
+        "doctors": "Médecins de l'UGA",
+        "targeted": "Médecins à potentiel ciblés",
+        "index": "Indice visites / KPI (100 = proportionnel)"
+      },
+      "more": "Afficher les {count} UGA",
+      "less": "Réduire",
+      "empty": "Aucune UGA avec du potentiel ou des visites.",
+      "note": "Chaque côté a sa propre échelle : comparez les formes d’une UGA à l’autre. L’indice compare, dans les secteurs qui ont un plan, la part des visites de l’UGA à sa part du KPI : 100 = proportionnel, en dessous la zone est moins visitée que son poids.",
+      "introKpi": "À gauche, le KPI principal « {kpi} » de chaque UGA ; à droite, les visites planifiées. Triez pour repérer les zones à fort potentiel peu visitées."
+    },
+    "table": {
+      "title": "Détail par UGA",
+      "search": "Rechercher une UGA ou un secteur",
+      "empty": "Aucune UGA.",
+      "more": "Afficher les {count} UGA",
+      "less": "Réduire",
+      "col": {
+        "brick": "UGA",
+        "territory": "Secteur",
+        "doctors": "Médecins",
+        "highPotential": "À potentiel",
+        "targeted": "Ciblés",
+        "coverage": "% ciblés",
+        "hpCoverage": "% potentiel ciblés",
+        "visitsN1": "Visites N-1",
+        "calculated": "Calculées",
+        "plannedDraft": "En prépa.",
+        "plannedValidated": "Validées",
+        "planned": "Planifiées",
+        "vsN1": "Évol. vs N-1",
+        "vsCalculated": "Planif. / calc.",
+        "perHp": "Visites / méd. potentiel",
+        "hpShare": "% visites sur potentiel",
+        "kpi": "KPI principal"
+      },
+      "hint": {
+        "brick": "Code de l'UGA",
+        "territory": "Secteur auquel l'UGA est rattachée",
+        "doctors": "Médecins rattachés à l'UGA",
+        "highPotential": "Médecins de la meilleure classe de potentiel",
+        "targeted": "Médecins ciblés par au moins un plan du cycle",
+        "coverage": "Médecins ciblés / médecins de l'UGA",
+        "hpCoverage": "Médecins à potentiel ciblés / médecins à potentiel",
+        "visitsN1": "Visites réalisées au cycle précédent",
+        "calculated": "Visites proposées par l'algorithme",
+        "plannedDraft": "Visites des plans en création ou en validation",
+        "plannedValidated": "Visites des plans validés, en cours ou terminés",
+        "planned": "Total des visites planifiées",
+        "vsN1": "Planifiées / réalisées au cycle précédent − 1",
+        "vsCalculated": "Planifiées / calculées",
+        "perHp": "Visites planifiées / médecins à potentiel",
+        "hpShare": "Visites sur médecins à potentiel / visites planifiées",
+        "kpi": "Valeur du KPI principal « {kpi} » de l'UGA"
+      }
+    }
+  },
+  "Discussion": {
+    "title": "Discussion",
+    "intro": {
+      "field": "Échangez avec votre manager sur ce plan, à tout moment.",
+      "manager": "Échangez avec le délégué sur ce plan, à tout moment.",
+      "readOnly": "Échanges entre le délégué et son manager."
+    },
+    "empty": "Aucun message pour l'instant.",
+    "you": "Vous",
+    "label": "Votre message",
+    "placeholder": {
+      "field": "Écrire à votre manager…",
+      "manager": "Répondre au délégué…",
+      "readOnly": ""
+    },
+    "hint": "Ctrl + Entrée pour envoyer",
+    "send": "Envoyer",
+    "sending": "Envoi…",
+    "failed": "Le message n'a pas pu être envoyé. Réessayez."
   }
 }

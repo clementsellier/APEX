@@ -25,7 +25,8 @@
     "FIELD_MANAGER": "Field manager",
     "TEAM_MANAGER": "Team manager",
     "HQ_USER": "Headquarters",
-    "ADMIN": "Administrator"
+    "CLIENT_ADMIN": "Client admin",
+    "SUPER_ADMIN": "Super admin"
   },
   "Home": {
     "hello": "Hello, {name}",
@@ -126,7 +127,8 @@
       "specialty": "Specialty",
       "place": "Place",
       "lastCycle": "{cycle} activity",
-      "lastCall": "Last call"
+      "lastCall": "Last call",
+      "teamActivity": "{team} history"
     },
     "short": {
       "call": "Call",
@@ -143,7 +145,8 @@
     "undo": "Undo",
     "empty": "No HCP matches these filters.",
     "emptyAll": "All these accounts in your territory are already in the plan.",
-    "error": "Something went wrong. Reload the page and try again."
+    "error": "Something went wrong. Reload the page and try again.",
+    "teamActivityHint": "HCP's cumulative activity for team {team} (CRM): calls, events, approved emails"
   },
   "Submit": {
     "button": "Send to manager",
@@ -176,7 +179,8 @@
       "SUBMITTED": "Sent for approval",
       "VALIDATED": "Approved",
       "RETURNED": "Sent back to rep",
-      "UPDATED_BY_MANAGER": "Edited by manager"
+      "UPDATED_BY_MANAGER": "Edited by manager",
+      "COMMENTED": "Message"
     },
     "notice": {
       "submitted": {
@@ -272,7 +276,8 @@
       "cycles": "Cycles",
       "plans": "Cycle plans",
       "map": "Map",
-      "data": "Data"
+      "data": "Data",
+      "kpis": "KPIs"
     },
     "status": {
       "ACTIVE": "Active",
@@ -435,6 +440,65 @@
         "nameTaken": "This team already exists.",
         "hasUsers": "Users belong to this team: move them to another team before deleting it.",
         "failed": "Saving failed."
+      },
+      "configure": "Configure",
+      "config": {
+        "back": "Teams",
+        "title": "{team} team settings",
+        "intro": "Qualifications and KPIs shown to the team's reps and managers in account tables (plan, add targets).",
+        "qualifs": {
+          "title": "Account qualifications",
+          "intro": "Tick the ones to show, rename them for the team and set their order. Newly imported qualifications appear here.",
+          "empty": "No qualification imported for this team (Data tab → Account qualifications)."
+        },
+        "kpis": {
+          "title": "Account KPIs",
+          "intro": "KPIs of the account's zone (UGA), shown as columns. None by default.",
+          "empty": "No KPI defined."
+        },
+        "col": {
+          "visible": "Shown",
+          "qualif": "Qualification",
+          "accounts": "Qualified accounts",
+          "kpi": "KPI",
+          "unit": "Unit",
+          "title": "Label for the team",
+          "order": "Order"
+        },
+        "up": "Move up",
+        "down": "Move down",
+        "save": "Save settings",
+        "saved": "Settings saved.",
+        "failed": "Saving failed. Try again."
+      },
+      "bu": {
+        "none": "— No BU —",
+        "new": "+ New BU…",
+        "backToList": "Back to the BU list"
+      },
+      "costs": {
+        "title": "Costs",
+        "intro": "Used to price the team's plans in the cost view: a visit costs one day's cost divided by the number of visits per day. Leave empty if unknown.",
+        "dayCost": {
+          "label": "Cost of a day",
+          "hint": "Full cost of one working day of a rep"
+        },
+        "callsPerDay": {
+          "label": "Visits per day",
+          "hint": "Average number of visits made in a day"
+        },
+        "evtAttCost": {
+          "label": "Cost per event",
+          "hint": "Per doctor attending an event"
+        },
+        "aemailCost": {
+          "label": "Cost per e-mail",
+          "hint": "Per approved e-mail sent"
+        },
+        "save": "Save costs",
+        "saved": "Costs saved.",
+        "invalid": "Invalid values: positive numbers, visits per day above 0.",
+        "failed": "Saving failed. Try again."
       }
     },
     "plans": {
@@ -461,6 +525,30 @@
         "call": "Calls",
         "evtAtt": "Events",
         "aemail": "E-mails"
+      },
+      "create": {
+        "title": "New cycle plan",
+        "hint": "Create an empty plan for a rep",
+        "submit": "Create plan",
+        "chooseOwner": "Choose a rep…",
+        "created": "Plan {name} created \"in creation\".",
+        "field": {
+          "cycleId": "Cycle",
+          "ownerId": "Rep (owner)",
+          "territory": "Territory",
+          "name": "Plan name",
+          "theoreticalGoalCall": "Theoretical calls"
+        },
+        "errors": {
+          "required": "Required.",
+          "invalidNumber": "Whole number expected.",
+          "unknownCycle": "Unknown cycle.",
+          "unknownOwner": "Rep not found or inactive.",
+          "unknownTerritory": "Territory not in the map.",
+          "nameTaken": "This plan name already exists for this client.",
+          "ownerHasPlan": "This rep already has a plan for this cycle.",
+          "failed": "Creation failed. Try again."
+        }
       }
     },
     "map": {
@@ -501,8 +589,20 @@
         "title": "Import the territory breakdown",
         "intro": "Zone outlines (GeoJSON) and/or a list of zones with their territory (Excel). Each client can load their own breakdown: IQVIA UGAs, bricks, postcodes, custom zones… Analyze first: nothing changes until you click “Import”.",
         "geo": "Zone outlines",
-        "geoHint": "GeoJSON in GPS coordinates (WGS84), one feature per zone. 25 MB max.",
+        "geoHint": "GeoJSON in GPS coordinates (WGS84), one feature per zone. 100 MB max.",
         "list": "Zone list (optional)",
+        "zoneList": {
+          "show": "Show list",
+          "hide": "Hide",
+          "download": "Download the list ({count, plural, one {# row} other {# rows}}, CSV)",
+          "zone": "Zone",
+          "from": "Previous territory",
+          "to": "New territory",
+          "plans": "Plans",
+          "sector": "Territory",
+          "zones": "Zones",
+          "accounts": "HCPs"
+        },
         "listHint": "Excel: a UGA, Brick, Zone or Code column, plus Département and Secteur if needed. It overrides the GeoJSON.",
         "mapping": "Properties to use",
         "detected": "{count, plural, one {# zone found} other {# zones found}}",
@@ -540,10 +640,10 @@
         "created": "{count, plural, =0 {no new zone} one {# new zone} other {# new zones}}",
         "moved": "{count, plural, =0 {no territory change} one {# zone changes territory} other {# zones change territory}}",
         "removed": "{count, plural, =0 {no zone deleted} one {# zone deleted} other {# zones deleted}}",
-        "withoutShape": "{count, plural, one {# zone} other {# zones}} in the list without an outline: {codes}…",
-        "sectors": "Territories:",
-        "movedWithPlans": "These zones change territory while plans target HCPs in them: {codes}",
-        "kept": "{count, plural, one {# zone missing from the file is kept} other {# zones missing from the file are kept}}, without an outline, because HCPs are linked to them: {codes}… Re-import the HCPs with the new codes, then run this import again.",
+        "withoutShape": "{count, plural, one {# zone} other {# zones}} in the list without an outline",
+        "sectors": "{count, plural, one {# territory} other {# territories}} after import",
+        "movedWithPlans": "{count, plural, one {# zone changes} other {# zones change}} territory while plans target HCPs in them (marked ⚠ in the territory changes list).",
+        "kept": "{count, plural, one {# zone missing from the file is kept} other {# zones missing from the file are kept}} without an outline: {accounts, plural, one {# HCP} other {# HCPs}} will no longer show on the map. Re-import the HCPs with the new codes, then run this import again.",
         "errors": {
           "noFile": "Choose at least one file.",
           "noCodeProperty": "Choose the property that holds the zone code.",
@@ -574,7 +674,9 @@
         "updated": "To update",
         "skipped": "Rows skipped",
         "plans_created": "Plans to create",
-        "plans_updated": "Plans to complete"
+        "plans_updated": "Existing plans",
+        "targets_created": "Targets to create",
+        "targets_updated": "Existing targets"
       },
       "issuesTitle": "{errors, plural, =0 {No error} one {# error} other {# errors}} · {warnings, plural, =0 {no warning} one {# warning} other {# warnings}}",
       "line": "row {line}",
@@ -588,13 +690,21 @@
           "title": "HCP qualifications",
           "intro": "Qualifications per team (potential, HTA…) with their color. Import after HCPs."
         },
+        "accountTeams": {
+          "title": "HCP activity by team",
+          "intro": "Per HCP and team: number of calls, last call date, approved emails, events. Shown to reps when they search for an HCP. Import after the HCPs."
+        },
         "users": {
           "title": "Users",
           "intro": "Key: e-mail. New accounts have no password: generate one from the user page."
         },
         "plans": {
           "title": "Cycle plans",
-          "intro": "One row per target (cycle, rep, HCP, goals); without an HCP, creates an empty plan. Optional callObjectifTheorique column: the plan's theoretical call goal. Plans are created “in creation”."
+          "intro": "One row per plan: territory, plan name (unique), rep (e-mail or CRM ID), cycle and theoretical call count. Plans are created \"in creation\"; an existing plan is overwritten only after confirmation."
+        },
+        "targets": {
+          "title": "Plan targets",
+          "intro": "One row per target: plan name, account CRM ID and calculated goals (optional). A new target starts with the calculated goals. Import after the plans."
         }
       },
       "errors": {
@@ -627,10 +737,20 @@
         "unknownCycle": "Unknown cycle: {value}.",
         "unknownOwner": "Field rep not found: {value}.",
         "ownerWithoutTerritory": "Field rep without territory: {value}.",
-        "planLocked": "Plan already sent or approved, not changed: {value}.",
+        "planLocked": "Plan already submitted or validated, cannot be changed: {value}.",
         "invalidGoal": "Invalid goals: {value} (integers 0 to 99).",
         "outsideTerritory": "HCP outside the rep's territory: {value}.",
-        "newTeam": "Team not in the list, it will be created: {value}."
+        "newTeam": "Team not in the list, it will be created: {value}.",
+        "otherClient": "Email or client belongs to another client: {value}.",
+        "invalidNumber": "Invalid number: \"{value}\" (whole number expected).",
+        "invalidDate": "Invalid date: “{value}” (YYYY-MM-DD or DD/MM/YYYY).",
+        "unknownTerritory": "Territory not in the client's map: {value}.",
+        "duplicateOf": "Duplicate of row {value}: row not imported.",
+        "planConflict": "The name and the rep point to two different plans: {value}.",
+        "ownerOtherTerritory": "Territory differs from the rep's territory: {value}.",
+        "unknownPlan": "Unknown plan: {value} (import the plans first).",
+        "invalidCalculatedGoal": "Invalid calculated goals: {value} (whole numbers 0 to 999, or empty).",
+        "outsidePlanTerritory": "Account outside the plan's territory: {value}."
       },
       "export": {
         "title": "Export plans for the CRM",
@@ -639,7 +759,40 @@
         "allCycles": "All cycles",
         "includeAll": "Include plans not yet approved",
         "download": "Download"
+      },
+      "abandon": "Cancel",
+      "existing": {
+        "legend": "Rows already present",
+        "plans": "{count, plural, one {# plan already exists} other {# plans already exist}} (same name, or same rep for the cycle). What should happen?",
+        "targets": "{count, plural, one {# target already exists} other {# targets already exist}} in its plan. What should happen?",
+        "overwrite": "Overwrite {count, plural, one {the existing row} other {the # existing rows}}",
+        "skip": "Don't import {count, plural, one {it} other {them}} (only new rows are imported)",
+        "kept": "{count, plural, one {# existing row} other {# existing rows}} left unchanged."
+      },
+      "log": {
+        "download": "Download the issue log (CSV)",
+        "line": "Row",
+        "severity": "Severity",
+        "message": "Message",
+        "error": "Error",
+        "warning": "Warning"
       }
+    },
+    "kpis": {
+      "title": "Area KPIs",
+      "intro": "Name your bricks' KPIs (values from the area KPI table) and choose the main KPI: it is crossed with planned visits in HQ's brick analysis.",
+      "col": {
+        "key": "Key",
+        "label": "Label",
+        "unit": "Unit",
+        "bricks": "Bricks with a value",
+        "range": "Min → max",
+        "main": "Main"
+      },
+      "noMain": "No main KPI",
+      "save": "Save KPIs",
+      "saved": "KPIs saved.",
+      "failed": "Saving failed. Try again."
     }
   },
   "Map": {
@@ -791,5 +944,319 @@
       "aemail": "E-mails"
     },
     "details": "See detail by UGA"
+  },
+  "Impersonation": {
+    "banner": "Signed in as {name} ({role}) — {actor}'s session, ends automatically at {time}.",
+    "stop": "Back to my account",
+    "open": "Sign in as…",
+    "title": "Sign in as {name}",
+    "intro": "You will see the app exactly as this user does, for 1 hour at most. The sign-in is logged with its reason.",
+    "reason": "Reason",
+    "reasonPlaceholder": "E.g. support requested by the user",
+    "submit": "Sign in",
+    "cancel": "Cancel",
+    "errors": {
+      "reason": "Give a reason (at least 5 characters).",
+      "notAllowed": "You cannot sign in as this user.",
+      "nested": "Go back to your own account first.",
+      "failed": "Sign-in failed. Please try again."
+    }
+  },
+  "Super": {
+    "nav": {
+      "label": "Super admin",
+      "clients": "Clients",
+      "users": "Users",
+      "log": "Log"
+    },
+    "clients": {
+      "title": "Clients",
+      "intro": "Laboratories using APEX: each client has its own users, cycles and HCPs.",
+      "new": "New client",
+      "empty": "No clients.",
+      "backToList": "← Clients",
+      "col": {
+        "id": "ID",
+        "name": "Company",
+        "country": "Country",
+        "city": "City",
+        "status": "Status",
+        "users": "Users",
+        "admins": "Admins"
+      },
+      "status": {
+        "ACTIVE": "Active",
+        "INACTIVE": "Inactive"
+      },
+      "field": {
+        "id": "Client ID",
+        "name": "Company name",
+        "country": "Country",
+        "addressLine1": "Address (line 1)",
+        "addressLine2": "Address (line 2)",
+        "postalCode": "Postal code",
+        "city": "City",
+        "status": "Status"
+      },
+      "hint": {
+        "id": "E.g. CL01: letters, digits, _ or -. Cannot be changed later.",
+        "status": "Inactive: none of the client's users can sign in."
+      },
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Client saved.",
+      "errors": {
+        "required": "Required.",
+        "idFormat": "Letters, digits, _ or - (20 characters max).",
+        "idTaken": "This ID already exists.",
+        "failed": "Saving failed."
+      },
+      "admins": {
+        "title": "Client admins",
+        "intro": "Client admins manage their client's back office and can sign in as its users.",
+        "none": "No client admin yet.",
+        "create": "Create a client admin",
+        "firstName": "First name",
+        "lastName": "Last name",
+        "email": "Email",
+        "submit": "Create",
+        "created": "Account created. Temporary password, to pass on securely (shown only once):",
+        "errors": {
+          "required": "First name, last name and email are required.",
+          "invalidEmail": "Invalid email.",
+          "emailTaken": "This email is already used.",
+          "inactiveClient": "The client is inactive.",
+          "failed": "Creation failed."
+        }
+      },
+      "map": {
+        "title": "Map and sectorisation",
+        "stats": "{zones, plural, =0 {No zones} one {# zone} other {# zones}} ({shapes} with outline), {sectors, plural, =0 {no sectors} one {# sector} other {# sectors}} · {accounts} accounts, {located} linked to a zone. The GeoJSON file (and optional Excel list) only applies to this client.",
+        "failed": "The map preview could not be loaded.",
+        "progress": {
+          "prepare": "Preparing the map data…",
+          "download": "Downloading the map… {percent}%",
+          "build": "Building the map…"
+        }
+      }
+    },
+    "users": {
+      "title": "Users",
+      "intro": "Search for a user by email or name to sign in as them.",
+      "search": "Email, first or last name",
+      "client": "Client",
+      "allClients": "All clients",
+      "submit": "Search",
+      "empty": "No matching user.",
+      "hint": "Type at least 2 characters or pick a client.",
+      "col": {
+        "name": "Name",
+        "email": "Email",
+        "client": "Client",
+        "role": "Role",
+        "status": "Status"
+      },
+      "inactive": "Inactive",
+      "more": "Only the first 50 results are shown: refine the search."
+    },
+    "log": {
+      "title": "“Sign in as” log",
+      "intro": "The last 100 requests, most recent first.",
+      "empty": "No sign-in yet.",
+      "col": {
+        "date": "Date",
+        "actor": "By",
+        "target": "As",
+        "reason": "Reason",
+        "duration": "End"
+      },
+      "notStarted": "not used",
+      "ongoing": "ongoing"
+    }
+  },
+  "ImportProgress": {
+    "steps": {
+      "upload": "Uploading the file",
+      "read": "Reading the file",
+      "analyze": "Checking the rows",
+      "write": "Saving to the database"
+    },
+    "bytes": "{done} / {total}",
+    "count": "{done, number} / {total, number}"
+  },
+  "Costs": {
+    "link": "Costs and budgets",
+    "back": "Home",
+    "title": "Costs and budgets",
+    "intro": "Budget of the planned plans: target goals priced with each team's costs.",
+    "cycle": "Cycle",
+    "empty": "No plan in this scope.",
+    "missing": "{count, plural, one {Costs not set for team {teams}: its plans are not priced.} other {Costs not set for teams {teams}: their plans are not priced.}} The administrator sets them in Teams → Configuration.",
+    "vsCycle": "vs {cycle}",
+    "noPrevious": "No previous cycle",
+    "tile": {
+      "budget": "Planned budget {cycle}",
+      "perTarget": "Cost per targeted doctor",
+      "targets": "{count, plural, one {# targeted doctor} other {# targeted doctors}}",
+      "days": "Working days",
+      "plans": "{count, plural, one {# plan} other {# plans}}",
+      "perRep": "Average budget per rep",
+      "perRepHint": "Average cost of a plan"
+    },
+    "byManager": "By field manager",
+    "byRep": "By rep",
+    "byBrick": "By brick (most expensive areas)",
+    "col": {
+      "manager": "Field manager",
+      "rep": "Rep",
+      "status": "Status",
+      "targets": "Targeted doctors",
+      "calls": "Visits",
+      "days": "Days",
+      "budget": "Budget",
+      "perTarget": "Cost / doctor",
+      "delta": "Change vs {cycle}",
+      "deltaShort": "Change",
+      "plans": "Plans",
+      "brick": "Brick",
+      "territory": "Territory"
+    },
+    "notPriced": "Not priced",
+    "moreBricks": "… and {count, plural, one {# more brick} other {# more bricks}}",
+    "method": "Budget = visits ÷ visits per day × cost of a day + events × unit cost + e-mails × unit cost. The change compares with the same rep's (or territory's) plan in the previous cycle, priced with current costs."
+  },
+  "Analysis": {
+    "link": "Brick analysis",
+    "title": "Brick analysis",
+    "intro": "Visits planned by reps against last cycle's visits, calculated visits and each area's potential.",
+    "tile": {
+      "planned": "Planned visits",
+      "plannedSplit": "{draft} in preparation · {validated} validated",
+      "vsN1": "Change vs {cycle}",
+      "n1Visits": "{count, plural, =0 {no visit made} one {# visit made} other {# visits made}} in the previous cycle",
+      "noActivity": "No completed visits in the database (CRM not connected)",
+      "vsCalculated": "Planned / calculated",
+      "calculated": "{count} visits calculated by the algorithm",
+      "noCalculated": "No calculated visits yet",
+      "hpCoverage": "{best} doctors targeted",
+      "hpCoverageSub": "{targeted} of {total}",
+      "hpShare": "Share of visits on potential",
+      "perHp": "{value} visits per high-potential doctor",
+      "coverage": "Doctor coverage",
+      "coverageSub": "{targeted} targeted of {total}"
+    },
+    "territories": {
+      "title": "Visits by territory",
+      "intro": "Previous cycle actuals, calculated and planned, on one scale.",
+      "visitsN1": "Made {cycle}",
+      "calculated": "Calculated",
+      "planned": "Planned",
+      "legend": "Series",
+      "tip": "Territory {territory}",
+      "empty": "No territory."
+    },
+    "mix": {
+      "title": "Breakdown by {label}",
+      "intro": "Share of each class among the client's doctors, then among planned visits.",
+      "doctors": "Doctors",
+      "planned": "Planned visits",
+      "others": "Other classes",
+      "none": "Not qualified",
+      "legend": "{label} classes",
+      "empty": "No potential qualification imported.",
+      "note": "If visits follow potential, dark segments are wider on the second bar. {label} classes from best to lowest."
+    },
+    "butterfly": {
+      "title": "Potential and visits by brick",
+      "intro": "Left, each brick's {best} doctors; right, planned visits. Sort to spot high-potential areas with few visits.",
+      "left": "{best} doctors",
+      "right": "Planned visits",
+      "leftShort": "Potential",
+      "rightShort": "Visits",
+      "brick": "Brick",
+      "legend": "Measures",
+      "sortBy": "Sort by",
+      "sort": {
+        "potential": "KPI",
+        "visits": "Visits",
+        "index": "Visits / KPI index"
+      },
+      "aria": "{brick}: {left} {value}, {visits} planned visits",
+      "tip": {
+        "doctors": "Doctors in brick",
+        "targeted": "High-potential doctors targeted",
+        "index": "Visits / KPI index (100 = proportional)"
+      },
+      "more": "Show all {count} bricks",
+      "less": "Show less",
+      "empty": "No brick with potential or visits.",
+      "note": "Each side has its own scale: compare shapes from one brick to the next. Within territories that have a plan, the index compares the brick’s share of visits with its share of the KPI: 100 = proportional; below, the area gets fewer visits than its weight.",
+      "introKpi": "Left, each brick's main KPI “{kpi}”; right, planned visits. Sort to spot high-potential areas with few visits."
+    },
+    "table": {
+      "title": "Detail by brick",
+      "search": "Search a brick or territory",
+      "empty": "No brick.",
+      "more": "Show all {count} bricks",
+      "less": "Show less",
+      "col": {
+        "brick": "Brick",
+        "territory": "Territory",
+        "doctors": "Doctors",
+        "highPotential": "High potential",
+        "targeted": "Targeted",
+        "coverage": "% targeted",
+        "hpCoverage": "% potential targeted",
+        "visitsN1": "Visits N-1",
+        "calculated": "Calculated",
+        "plannedDraft": "In prep.",
+        "plannedValidated": "Validated",
+        "planned": "Planned",
+        "vsN1": "Change vs N-1",
+        "vsCalculated": "Planned / calc.",
+        "perHp": "Visits / HP doctor",
+        "hpShare": "% visits on potential",
+        "kpi": "Main KPI"
+      },
+      "hint": {
+        "brick": "Brick code",
+        "territory": "Territory the brick belongs to",
+        "doctors": "Doctors in the brick",
+        "highPotential": "Doctors in the best potential class",
+        "targeted": "Doctors targeted by at least one plan of the cycle",
+        "coverage": "Targeted doctors / doctors in brick",
+        "hpCoverage": "High-potential doctors targeted / high-potential doctors",
+        "visitsN1": "Visits made in the previous cycle",
+        "calculated": "Visits proposed by the algorithm",
+        "plannedDraft": "Visits in plans being created or validated",
+        "plannedValidated": "Visits in validated, active or completed plans",
+        "planned": "Total planned visits",
+        "vsN1": "Planned / previous cycle actuals − 1",
+        "vsCalculated": "Planned / calculated",
+        "perHp": "Planned visits / high-potential doctors",
+        "hpShare": "Visits on high-potential doctors / planned visits",
+        "kpi": "Brick's value of the main KPI “{kpi}”"
+      }
+    }
+  },
+  "Discussion": {
+    "title": "Discussion",
+    "intro": {
+      "field": "Talk with your manager about this plan, at any time.",
+      "manager": "Talk with the rep about this plan, at any time.",
+      "readOnly": "Messages between the rep and their manager."
+    },
+    "empty": "No messages yet.",
+    "you": "You",
+    "label": "Your message",
+    "placeholder": {
+      "field": "Write to your manager…",
+      "manager": "Reply to the rep…",
+      "readOnly": ""
+    },
+    "hint": "Ctrl + Enter to send",
+    "send": "Send",
+    "sending": "Sending…",
+    "failed": "The message couldn't be sent. Try again."
   }
 }

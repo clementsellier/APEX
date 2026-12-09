@@ -25,6 +25,8 @@ export async function PlanNotice({
   audience: Audience;
 }) {
   const [t, format] = await Promise.all([getTranslations("Workflow"), getFormatter()]);
+  // Les messages de la discussion ne changent pas l'état du plan.
+  history = history.filter((e) => e.action !== "COMMENTED");
   const last = history[0];
   const when = (e: HistoryEvent) => format.dateTime(e.date, { dateStyle: "long" });
 
@@ -80,10 +82,13 @@ const DOTS: Record<HistoryEvent["action"], string> = {
   VALIDATED: "bg-green-500",
   RETURNED: "bg-amber-500",
   UPDATED_BY_MANAGER: "bg-fuchsia-500",
+  COMMENTED: "bg-sky-500",
 };
 
 /** Historique du plan (création, envois, modifications du manager, décisions), du plus récent au plus ancien. */
 export async function PlanHistory({ history }: { history: HistoryEvent[] }) {
+  // Les messages sont affichés dans la discussion, pas dans l'historique.
+  history = history.filter((e) => e.action !== "COMMENTED");
   if (history.length === 0) return null;
   const [t, tPlan, format] = await Promise.all([
     getTranslations("Workflow"),

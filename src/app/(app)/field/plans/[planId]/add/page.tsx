@@ -17,14 +17,16 @@ async function AddTargetContent({
   params: PageProps<"/field/plans/[planId]/add">["params"];
 }) {
   const { planId } = await params;
-  const { plan, previousCycle, candidates } = await getAddTargetData(planId);
+  const { plan, previousCycle, candidates, display } = await getAddTargetData(planId);
 
   return (
     <AddTargets
       planId={plan.id}
       planName={plan.name}
+      team={plan.team}
       previousCycle={previousCycle}
       candidates={candidates}
+      display={display}
     />
   );
 }

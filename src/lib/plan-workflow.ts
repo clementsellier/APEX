@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
+import { getClientDb } from "@/lib/client-db";
 import type { Prisma } from "@/generated/prisma/client";
 import type { PlanAction, PlanStatus } from "@/generated/prisma/enums";
 
@@ -33,7 +34,7 @@ export async function transitionPlan({
   return db.$transaction(async (tx) => {
     const { count } = await tx.plan.updateMany({
       where: { id: planId, status: from },
-      data: { status: to },
+      data: { status: to, updatedById: actorId },
     });
     if (count !== 1) return false;
     await tx.planEvent.create({
@@ -46,6 +47,7 @@ export async function transitionPlan({
 export type HistoryEvent = {
   id: string;
   action: PlanAction;
+  actorId: string;
   actor: string;
   comment: string | null;
   changes: TargetChange[];
@@ -54,7 +56,8 @@ export type HistoryEvent = {
 
 /** Historique d'un plan, du plus récent au plus ancien. */
 export async function getPlanHistory(planId: string): Promise<HistoryEvent[]> {
-  const events = await db.planEvent.findMany({
+  const rdb = await getClientDb();
+  const events = await rdb.planEvent.findMany({
     where: { planId },
     orderBy: { createdAt: "desc" },
     select: {
@@ -63,12 +66,14 @@ export async function getPlanHistory(planId: string): Promise<HistoryEvent[]> {
       comment: true,
       changes: true,
       createdAt: true,
+      actorId: true,
       actor: { select: { firstName: true, lastName: true } },
     },
   });
   return events.map((e) => ({
     id: e.id,
     action: e.action,
+    actorId: e.actorId,
     actor: `${e.actor.firstName} ${e.actor.lastName}`,
     comment: e.comment,
     changes: Object.values((e.changes as PlanChanges | null) ?? {}).sort((a, b) =>
@@ -98,6 +103,11 @@ export async function lockPlan(tx: Tx, planId: string): Promise<PlanStatus | nul
   const rows = await tx.$queryRaw<{ status: PlanStatus }[]>`
     SELECT status FROM "Plan" WHERE id = ${planId} FOR UPDATE`;
   return rows[0]?.status ?? null;
+}
+
+/** Trace l'auteur de la dernière modification du plan (sa date suit d'elle-même). */
+export async function touchPlan(tx: Tx, planId: string, userId: string) {
+  await tx.plan.update({ where: { id: planId }, data: { updatedById: userId } });
 }
 
 function sameGoals(a: GoalSet, b: GoalSet) {

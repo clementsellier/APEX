@@ -1,12 +1,12 @@
 import ExcelJS from "exceljs";
 import { NextResponse, type NextRequest } from "next/server";
-import { requireRole } from "@/lib/dal";
+import { requireClientAdmin } from "@/lib/dal";
 import { IMPORTERS, isImportKind } from "@/lib/imports";
 import { styleSheet, xlsxResponse } from "@/lib/imports/xlsx";
 
 // Modèle Excel d'un import : onglet « Données » (en-têtes + exemple) et onglet « Aide ».
 export async function GET(_req: NextRequest, ctx: RouteContext<"/api/admin/templates/[kind]">) {
-  await requireRole("ADMIN");
+  await requireClientAdmin();
   const { kind } = await ctx.params;
   if (!isImportKind(kind)) return new NextResponse(null, { status: 404 });
   const { columns } = IMPORTERS[kind];

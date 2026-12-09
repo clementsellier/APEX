@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { requireRole } from "@/lib/dal";
+import { requireClientAdmin } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { cycleScope } from "@/lib/client-scope";
 import { updateCycle } from "../actions";
@@ -21,7 +21,7 @@ async function EditCycleContent({
 }: {
   params: PageProps<"/admin/cycles/[cycleId]">["params"];
 }) {
-  const admin = await requireRole("ADMIN");
+  const admin = await requireClientAdmin();
   const { cycleId } = await params;
   const [cycle, t] = await Promise.all([
     db.cycle.findFirst({

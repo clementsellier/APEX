@@ -34,7 +34,16 @@ function useTheme() {
   );
 }
 
-export function AdminMap({ zones, sectors }: { zones: AdminZone[]; sectors: SectorInfo[] }) {
+export function AdminMap({
+  zones,
+  sectors,
+  readOnly = false,
+}: {
+  zones: AdminZone[];
+  sectors: SectorInfo[];
+  /** Consultation seule (aperçu du super admin) : pas de modification de la sectorisation. */
+  readOnly?: boolean;
+}) {
   const t = useTranslations("Admin.map");
   const router = useRouter();
   const theme = useTheme();
@@ -229,7 +238,7 @@ export function AdminMap({ zones, sectors }: { zones: AdminZone[]; sectors: Sect
               </button>
             </div>
           </div>
-        ) : (
+        ) : readOnly ? null : (
           <button
             type="button"
             onClick={() => {

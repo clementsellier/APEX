@@ -8,9 +8,9 @@ const nextConfig: NextConfig = {
   output: "standalone",
   cacheComponents: true,
   experimental: {
-    // Import du référentiel UGA (GeoJSON IQVIA ≈ 12 Mo) depuis le back-office.
-    serverActions: { bodySizeLimit: "25mb" },
-    proxyClientMaxBodySize: "25mb",
+    // Import du référentiel UGA (GeoJSON IQVIA ≈ 12 Mo, jusqu’à 100 Mo) depuis le back-office.
+    serverActions: { bodySizeLimit: "100mb" },
+    proxyClientMaxBodySize: "100mb",
   },
   partialPrefetching: true,
   turbopack: {

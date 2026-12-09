@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import { PlanHistory, PlanNotice } from "@/components/plan-status";
-import { getOwnPlanForEditor, isEditable, toEditorTargets } from "@/lib/plans";
+import { PlanDiscussion } from "@/components/plan-discussion/plan-discussion";
+import { getCurrentUser } from "@/lib/dal";
+import { getOwnPlanForEditor, isEditable, getPlanDisplay, toEditorTargets } from "@/lib/plans";
 import { getPlanHistory } from "@/lib/plan-workflow";
 import { PlanEditor } from "./plan-editor";
 
@@ -20,8 +22,12 @@ async function PlanPageContent({
 }) {
   const { planId } = await params;
   const plan = await getOwnPlanForEditor(planId);
-  const history = await getPlanHistory(plan.id);
-  const targets = toEditorTargets(plan);
+  const [history, { display, kpisByBrick }, viewer] = await Promise.all([
+    getPlanHistory(plan.id),
+    getPlanDisplay(plan),
+    getCurrentUser(),
+  ]);
+  const targets = toEditorTargets(plan, kpisByBrick);
 
   return (
     <div className="flex flex-col gap-10">
@@ -34,8 +40,10 @@ async function PlanPageContent({
         status={plan.status}
         editable={isEditable(plan.status)}
         initialTargets={targets}
+        display={display}
         notice={<PlanNotice status={plan.status} history={history} audience="field" />}
       />
+      <PlanDiscussion history={history} viewerId={viewer.id} planId={plan.id} audience="field" />
       <PlanHistory history={history} />
     </div>
   );

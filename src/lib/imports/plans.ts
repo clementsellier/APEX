@@ -1,230 +1,226 @@
-// Import des plans de cycle (vides ou préconçus) : une ligne par cible (ou une ligne sans PDS pour un plan vide).
-// Les plans sont créés « en création » ; un plan existant n'est complété que s'il est encore en création.
+// Import des plans de cycle : une ligne par plan (territoire, nom, délégué, cycle, objectif
+// théorique de visites). Les cibles s'importent à part (voir targets.ts).
+// Un plan déjà présent (même nom, ou même délégué sur le même cycle) n'est écrasé qu'après
+// confirmation de l'administrateur, et seulement s'il est encore « en création ».
 
 import type { Column } from "./table";
 import { INT, type ImportIssue, type Importer } from "./types";
 
 const columns: Column[] = [
   {
-    key: "cycle",
-    headers: ["CYCLE"],
+    key: "territory",
+    headers: ["TERRITOIRE", "TERRITORY", "SECTEUR"],
     required: true,
-    help: "Code du cycle (doit exister).",
-    example: "26C2",
+    help: "Secteur du plan (doit exister dans le découpage territorial du client).",
+    example: "S105",
+  },
+  {
+    key: "name",
+    headers: ["NOM_PLAN", "CYCLE_PLAN_NAME", "CYCLE_NAME", "PLAN_NAME"],
+    required: true,
+    help: "Nom du plan, unique pour le client.",
+    example: "26C2-FRONCO-S105",
   },
   {
     key: "owner",
-    headers: ["DELEGUE", "EMAIL_DELEGUE", "FIELD_USER"],
+    headers: ["OWNER_ID", "OWNER", "DELEGUE", "EMAIL_DELEGUE"],
     required: true,
-    help: "E-mail du délégué (son secteur donne celui du plan).",
+    help: "Délégué propriétaire du plan : son e-mail ou son identifiant CRM.",
     example: "arnaud@apex.local",
   },
   {
+    key: "cycle",
+    headers: ["CYCLE", "CYCLE_PLAN", "CODE_CYCLE"],
+    required: true,
+    help: "Code du cycle (doit exister pour le client).",
+    example: "26C2",
+  },
+  {
     key: "theoreticalCall",
-    headers: ["CALLOBJECTIFTHEORIQUE", "CALL_OBJECTIF_THEORIQUE", "OBJECTIF_THEORIQUE"],
-    help: "Objectif théorique de visites du plan (entier). Une valeur par plan suffit.",
+    headers: [
+      "NB_CALL_THEORIQUE",
+      "CALL_OBJECTIF_THEORIQUE",
+      "CALLOBJECTIFTHEORIQUE",
+      "OBJECTIF_THEORIQUE",
+    ],
+    required: true,
+    help: "Nombre théorique de visites du plan (entier).",
     example: "450",
-  },
-  {
-    key: "crmId",
-    headers: ["CRM_ID", "ID_CRM", "PDS"],
-    help: "Identifiant CRM du PDS ciblé. Vide = plan vide.",
-    example: "CRM-A-1003",
-  },
-  {
-    key: "call",
-    headers: ["VISITES", "CALL", "GOAL_CALL"],
-    help: "Objectif de visites (0 à 99).",
-    example: "3",
-  },
-  {
-    key: "evtAtt",
-    headers: ["EVENEMENTS", "EVT_ATT", "GOAL_EVTATT"],
-    help: "Objectif de participations à des événements (0 à 99).",
-    example: "1",
-  },
-  {
-    key: "aemail",
-    headers: ["EMAILS", "AEMAIL", "GOAL_AEMAIL"],
-    help: "Objectif d'e-mails approuvés (0 à 99).",
-    example: "1",
   },
 ];
 
-type TargetItem = { accountId: string; goalCall: number; goalEvtAtt: number; goalAemail: number };
-
 export type PlanItem = {
+  /** Plan existant à écraser (après confirmation), sinon plan à créer. */
   exists: boolean;
-  /** Plan existant (en création) à compléter, sinon plan à créer. */
   planId: string | null;
-  cycleId: string;
-  ownerId: string;
   name: string;
   territory: string;
-  /** Objectif théorique de visites (callObjectifTheorique) ; null = inchangé. */
-  theoreticalGoalCall: number | null;
-  targets: TargetItem[];
+  ownerId: string;
+  cycleId: string;
+  theoreticalGoalCall: number;
 };
 
 export const plansImporter: Importer<PlanItem> = {
   columns,
-  async analyze({ db, adminId }, rows) {
+  confirmOverwrite: true,
+  async analyze({ db, clientId }, rows) {
     const issues: ImportIssue[] = [];
-    // Seuls les cycles du client de l'administrateur sont utilisables.
-    const admin = await db.user.findUnique({ where: { id: adminId }, select: { clientId: true } });
-    const [cycles, users, accounts, plans] = await Promise.all([
-      db.cycle.findMany({
-        where: admin?.clientId ? { clientId: admin.clientId } : {},
-        select: { id: true, code: true },
+    const owners = [...new Set(rows.map((r) => r.values.owner).filter(Boolean))];
+    // Cycles, secteurs, délégués et plans : uniquement ceux du client de l'administrateur.
+    const [cycles, territories, users, plans] = await Promise.all([
+      db.cycle.findMany({ where: { clientId }, select: { id: true, code: true } }),
+      db.brick.findMany({
+        where: { clientId, territory: { not: null } },
+        select: { territory: true },
+        distinct: ["territory"],
       }),
       db.user.findMany({
-        where: { email: { in: [...new Set(rows.map((r) => r.values.owner?.toLowerCase()))] } },
-        select: { id: true, email: true, role: true, team: true, primaryTerritory: true },
+        where: {
+          clientId,
+          OR: [{ email: { in: owners.map((o) => o.toLowerCase()) } }, { crmId: { in: owners } }],
+        },
+        select: { id: true, email: true, crmId: true, role: true, primaryTerritory: true },
       }),
-      db.account.findMany({
-        where: { crmId: { in: rows.map((r) => r.values.crmId).filter(Boolean) } },
-        select: { id: true, crmId: true, brick: { select: { territory: true } } },
+      db.plan.findMany({
+        where: { clientId },
+        select: { id: true, name: true, ownerId: true, cycleId: true, status: true },
       }),
-      db.plan.findMany({ select: { id: true, ownerId: true, cycleId: true, status: true } }),
     ]);
-    const cycleByCode = new Map(cycles.map((c) => [c.code, c.id]));
-    const userByEmail = new Map(users.map((u) => [u.email, u]));
-    const accountByCrm = new Map(accounts.map((a) => [a.crmId!, a]));
-    const planByKey = new Map(plans.map((p) => [`${p.ownerId}|${p.cycleId}`, p]));
+    const cycleByCode = new Map(cycles.map((c) => [c.code.toUpperCase(), c.id]));
+    const knownTerritories = new Set(territories.map((b) => b.territory!.toUpperCase()));
+    const userByKey = new Map<string, (typeof users)[number]>();
+    for (const u of users) {
+      userByKey.set(u.email.toLowerCase(), u);
+      if (u.crmId) userByKey.set(u.crmId, u);
+    }
+    const planByName = new Map(plans.map((p) => [p.name.toUpperCase(), p]));
+    const planByOwner = new Map(plans.map((p) => [`${p.ownerId}|${p.cycleId}`, p]));
 
-    const byPlan = new Map<string, PlanItem>();
-    const targetKeys = new Set<string>();
-    let kept = 0;
+    // Première ligne de chaque nom et de chaque couple délégué + cycle, pour signaler les doublons.
+    const lineOfName = new Map<string, number>();
+    const lineOfOwner = new Map<string, number>();
+    const items: PlanItem[] = [];
 
     for (const { line, values: v } of rows) {
       const err = (code: string, value?: string) =>
         issues.push({ line, severity: "error", code, value });
-      const cycleCode = v.cycle?.toUpperCase();
-      const cycleId = cycleByCode.get(cycleCode);
+      const name = v.name ?? "";
+      const territory = (v.territory ?? "").toUpperCase();
+      if (!name || !territory || !v.owner || !v.cycle || !v.theoreticalCall) {
+        err("missingField");
+        continue;
+      }
+      const cycleId = cycleByCode.get(v.cycle.toUpperCase());
       if (!cycleId) {
         err("unknownCycle", v.cycle);
         continue;
       }
-      const owner = userByEmail.get(v.owner?.toLowerCase());
+      if (!knownTerritories.has(territory)) {
+        err("unknownTerritory", v.territory);
+        continue;
+      }
+      const owner = userByKey.get(v.owner.toLowerCase()) ?? userByKey.get(v.owner);
       if (!owner || owner.role !== "FIELD_USER") {
         err("unknownOwner", v.owner);
         continue;
       }
-      if (!owner.primaryTerritory) {
-        err("ownerWithoutTerritory", v.owner);
+      if (!INT.test(v.theoreticalCall)) {
+        err("invalidNumber", v.theoreticalCall);
         continue;
       }
-      const existing = planByKey.get(`${owner.id}|${cycleId}`);
+
+      const nameKey = name.toUpperCase();
+      const ownerKey = `${owner.id}|${cycleId}`;
+      const firstName = lineOfName.get(nameKey);
+      const firstOwner = lineOfOwner.get(ownerKey);
+      if (firstName !== undefined || firstOwner !== undefined) {
+        err("duplicateOf", String(firstName ?? firstOwner));
+        continue;
+      }
+      lineOfName.set(nameKey, line);
+      lineOfOwner.set(ownerKey, line);
+
+      // Plan déjà présent : par son nom, ou par son délégué sur ce cycle. Si les deux désignent
+      // des plans différents, écraser l'un ferait un doublon avec l'autre : ligne refusée.
+      const byName = planByName.get(nameKey);
+      const byOwner = planByOwner.get(ownerKey);
+      if (byName && byOwner && byName.id !== byOwner.id) {
+        err("planConflict", `${name} · ${byOwner.name}`);
+        continue;
+      }
+      const existing = byName ?? byOwner;
       if (existing && existing.status !== "IN_CREATION") {
-        err("planLocked", `${cycleCode} · ${owner.email}`);
+        err("planLocked", existing.name);
         continue;
       }
-
-      const key = `${owner.id}|${cycleId}`;
-      const plan = byPlan.get(key) ?? {
-        exists: !!existing,
-        planId: existing?.id ?? null,
-        cycleId,
-        ownerId: owner.id,
-        name: `${cycleCode}-${owner.team ?? "APEX"}-${owner.primaryTerritory}`,
-        territory: owner.primaryTerritory,
-        theoreticalGoalCall: null,
-        targets: [],
-      };
-
-      const theoretical = v.theoreticalCall?.trim();
-      if (theoretical) {
-        if (!INT.test(theoretical)) {
-          err("invalidGoal", theoretical);
-          continue;
-        }
-        plan.theoreticalGoalCall = Number(theoretical);
-      }
-
-      if (v.crmId) {
-        const account = accountByCrm.get(v.crmId);
-        if (!account) {
-          err("unknownAccount", v.crmId);
-          continue;
-        }
-        const goals = [v.call, v.evtAtt, v.aemail].map((g) => (g ? g.trim() : "0"));
-        if (goals.some((g) => !INT.test(g) || Number(g) > 99)) {
-          err("invalidGoal", goals.join(" / "));
-          continue;
-        }
-        if (targetKeys.has(`${key}|${account.id}`)) {
-          err("duplicate", v.crmId);
-          continue;
-        }
-        targetKeys.add(`${key}|${account.id}`);
-        if (account.brick?.territory !== owner.primaryTerritory) {
-          issues.push({ line, severity: "warning", code: "outsideTerritory", value: v.crmId });
-        }
-        plan.targets.push({
-          accountId: account.id,
-          goalCall: Number(goals[0]),
-          goalEvtAtt: Number(goals[1]),
-          goalAemail: Number(goals[2]),
+      if (owner.primaryTerritory && owner.primaryTerritory.toUpperCase() !== territory) {
+        issues.push({
+          line,
+          severity: "warning",
+          code: "ownerOtherTerritory",
+          value: `${v.owner} · ${owner.primaryTerritory}`,
         });
       }
-      byPlan.set(key, plan);
-      kept++;
+      items.push({
+        exists: !!existing,
+        planId: existing?.id ?? null,
+        name,
+        territory,
+        ownerId: owner.id,
+        cycleId,
+        theoreticalGoalCall: Number(v.theoreticalCall),
+      });
     }
 
-    const items = [...byPlan.values()];
     const created = items.filter((p) => !p.exists).length;
     return {
       preview: {
         total: rows.length,
         created,
         updated: items.length - created,
-        skipped: rows.length - kept,
+        skipped: rows.length - items.length,
         issues: issues.sort((a, b) => a.line - b.line),
       },
       items,
     };
   },
 
-  async apply({ db, adminId }, items) {
-    for (const plan of items) {
-      await db.$transaction(async (tx) => {
-        const planId =
-          plan.planId ??
-          (
-            await tx.plan.create({
-              data: {
-                name: plan.name,
-                territory: plan.territory,
-                status: "IN_CREATION",
-                ownerId: plan.ownerId,
-                cycleId: plan.cycleId,
-                theoreticalGoalCall: plan.theoreticalGoalCall,
-                events: {
-                  create: {
-                    actorId: adminId,
-                    action: "CREATED",
-                    comment: "Importé par l'administrateur",
-                  },
-                },
+  async apply({ db, adminId, clientId, progress }, items) {
+    for (const [i, plan] of items.entries()) {
+      progress?.(i, items.length);
+      const data = {
+        name: plan.name,
+        territory: plan.territory,
+        ownerId: plan.ownerId,
+        cycleId: plan.cycleId,
+        theoreticalGoalCall: plan.theoreticalGoalCall,
+        updatedById: adminId,
+      };
+      if (plan.planId) {
+        // Écrasement : seulement si le plan est toujours en création au moment d'écrire.
+        await db.plan.updateMany({
+          where: { id: plan.planId, clientId, status: "IN_CREATION" },
+          data,
+        });
+      } else {
+        await db.plan.create({
+          data: {
+            ...data,
+            clientId,
+            status: "IN_CREATION",
+            createdById: adminId,
+            events: {
+              create: {
+                actorId: adminId,
+                action: "CREATED",
+                comment: "Importé par l'administrateur",
               },
-              select: { id: true },
-            })
-          ).id;
-        if (plan.planId && plan.theoreticalGoalCall !== null) {
-          await tx.plan.update({
-            where: { id: planId },
-            data: { theoreticalGoalCall: plan.theoreticalGoalCall },
-          });
-        }
-        for (const t of plan.targets) {
-          await tx.target.upsert({
-            where: { planId_accountId: { planId, accountId: t.accountId } },
-            create: { planId, ...t },
-            update: { goalCall: t.goalCall, goalEvtAtt: t.goalEvtAtt, goalAemail: t.goalAemail },
-          });
-        }
-      });
+            },
+          },
+        });
+      }
     }
+    progress?.(items.length, items.length);
     return items.length;
   },
 };

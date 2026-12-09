@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
-import { requireRole } from "@/lib/dal";
+import { requireClientAdmin } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { TeamForm, TeamRow } from "./team-form";
 
@@ -14,14 +14,18 @@ export default function TeamsPage() {
 }
 
 async function TeamsContent() {
-  await requireRole("ADMIN");
+  const { clientId } = await requireClientAdmin();
   const [teams, t] = await Promise.all([
     db.team.findMany({
+      where: { clientId },
       select: { name: true, bu: true, _count: { select: { users: true } } },
       orderBy: { name: "asc" },
     }),
     getTranslations("Admin.teams"),
   ]);
+
+  // BU déjà utilisées par les équipes du client : proposées en liste déroulante.
+  const buOptions = [...new Set(teams.map((team) => team.bu).filter((bu): bu is string => !!bu))];
 
   return (
     <div className="flex flex-col gap-6">
@@ -30,7 +34,7 @@ async function TeamsContent() {
         <p className="text-sm text-foreground/60">{t("intro")}</p>
       </div>
 
-      <TeamForm />
+      <TeamForm buOptions={buOptions} />
 
       <div className="overflow-x-auto rounded-2xl border bg-surface border-black/10 dark:border-white/10">
         <table className="w-full text-left text-sm">
@@ -49,6 +53,7 @@ async function TeamsContent() {
                 name={team.name}
                 bu={team.bu ?? ""}
                 users={team._count.users}
+                buOptions={buOptions}
               />
             ))}
           </tbody>

@@ -61,6 +61,22 @@ export async function PlansOverview({
           {t("Home.hello", { name: firstName })}
         </h1>
         <p className="mt-2 text-foreground/60">{t(`Overview.scope.${data.scopeLabel}`)}</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {base === "/hq" && (
+            <Link
+              href="/hq/analysis"
+              className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-indigo-500 to-sky-500 px-4 py-1.5 text-sm font-medium text-white transition hover:opacity-90"
+            >
+              {t("Analysis.link")} →
+            </Link>
+          )}
+          <Link
+            href={`${base}/costs`}
+            className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 px-4 py-1.5 text-sm font-medium text-white transition hover:opacity-90"
+          >
+            {t("Costs.link")} →
+          </Link>
+        </div>
       </div>
 
       {/* Circuit des plans (tous statuts, selon les autres filtres) */}

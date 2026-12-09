@@ -14,16 +14,19 @@ export const TRANSACTION_OPTIONS = { timeout: 60_000, maxWait: 10_000 };
  * Supabase chiffre les connexions avec sa propre autorité de certification, inconnue de Node.
  * Si DATABASE_CA_CERT pointe vers le certificat téléchargé depuis le tableau de bord Supabase
  * (Database → SSL Configuration), la connexion est chiffrée ET le serveur vérifié.
+ * DATABASE_CA_CERT accepte aussi le contenu PEM lui-même (« -----BEGIN CERTIFICATE----- … ») :
+ * pratique en conteneur (Scaleway…), où l'on passe un secret plutôt qu'un fichier.
  * En local (docker compose), rien à configurer.
  */
 export function pgOptions(connectionString = process.env.DATABASE_URL): PoolConfig {
-  const caPath = process.env.DATABASE_CA_CERT;
-  if (!caPath) return { connectionString };
+  const caCert = process.env.DATABASE_CA_CERT?.trim();
+  if (!caCert) return { connectionString };
+  const ca = caCert.startsWith("-----BEGIN") ? caCert : readFileSync(caCert, "utf8");
   // Le certificat remplace le paramètre sslmode de l'URL, qui écraserait sinon ces options.
   const url = new URL(connectionString ?? "");
   url.searchParams.delete("sslmode");
   return {
     connectionString: url.toString(),
-    ssl: { ca: readFileSync(caPath, "utf8"), rejectUnauthorized: true },
+    ssl: { ca, rejectUnauthorized: true },
   };
 }

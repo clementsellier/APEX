@@ -11,7 +11,8 @@ const DEMO_ACCOUNTS = [
   ["manager@apex.local", "FIELD_MANAGER"],
   ["team.manager@apex.local", "TEAM_MANAGER"],
   ["hq@apex.local", "HQ_USER"],
-  ["admin@apex.local", "ADMIN"],
+  ["admin@apex.local", "CLIENT_ADMIN"],
+  ["super@apex.local", "SUPER_ADMIN"],
 ] as const;
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {

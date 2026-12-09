@@ -59,7 +59,8 @@ Applique les migrations existantes (`prisma migrate deploy`), sans rien génére
 ## 6. Charger les données
 
 - **Données réelles** : back-office → **Données** (PDS, qualifications, utilisateurs, plans)
-  et **Carte** (référentiel UGA IQVIA).
+  et **Carte** (découpage UGA et sectorisation du client). Le super admin peut aussi charger
+  la carte d'un client depuis **Super admin → Clients → fiche du client**.
 - **Démo** (base vide uniquement) : le seed **efface toute la base** ; il refuse de tourner sur
   une base distante sans autorisation explicite :
 
@@ -78,6 +79,30 @@ Applique les migrations existantes (`prisma migrate deploy`), sans rien génére
   authentification sur les comptes.
 - **Mot de passe** : en cas de fuite, le changer dans **Database → Settings** puis mettre à jour
   les deux URL.
+
+## 8. Clients et cloisonnement
+
+- **Migrations `client_admin_roles` et `clients_and_rls`** : l'ancien rôle `ADMIN` devient
+  `CLIENT_ADMIN` ; les admins sans client deviennent `SUPER_ADMIN`. Une table `Client` est créée ;
+  les cycles, PDS et utilisateurs sans client sont rattachés au client existant (ou à `CL01`,
+  « Client par défaut », à renommer ensuite dans **Super admin → Clients**).
+- **RLS en lecture** : la migration crée le rôle `apex_reader` (sans connexion, lecture seule) et
+  l'accorde au compte qui l'exécute (`postgres` sur Supabase). L'affichage des plans passe par ce
+  rôle, avec le client de l'utilisateur : la base ne renvoie que les lignes de ce client, même si
+  un filtre manquait dans le code. Si la migration échoue sur `GRANT apex_reader`, l'exécuter avec
+  le compte `postgres` (URL `DIRECT_URL`).
+- **Carte par client** (migration `client_bricks`) : chaque client a son propre découpage (UGA
+  ou zones) et sa propre sectorisation. Les zones existantes, auparavant communes, sont copiées
+  pour chaque client lors de la migration (avec contours et KPI) : prévoir environ 30 Mo par
+  client pour un découpage France détaillé.
+- **Équipes par client et traçabilité** (migration `team_config_plan_audit`, en une transaction) :
+  chaque client a ses propres équipes (les équipes existantes sont copiées pour chaque client) et
+  leur configuration (qualifications et KPI affichés). Les plans portent leur client (nom unique
+  par client) ; plans et cibles gardent la date et l'auteur de leur création et de leur dernière
+  modification.
+- **Connexion « en tant que »** : réservée au super admin (tous les clients) et aux admins client
+  (leur client). Motif obligatoire, journal dans **Super admin → Journal**, 1 h au plus, jamais
+  vers un super admin ni vers un compte ou un client inactif.
 
 ## Revenir à la base locale
 

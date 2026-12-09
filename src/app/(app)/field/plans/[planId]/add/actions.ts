@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { touchPlan } from "@/lib/plan-workflow";
 import { requireEditablePlan, requireEditableTarget } from "@/lib/plans";
 
 const MAX_GOAL = 99;
@@ -36,15 +37,21 @@ export async function addTarget(input: z.input<typeof addSchema>): Promise<AddRe
     if (!account) return { ok: false };
 
     const goals = await suggestGoals(plan, accountId);
-    const target = await db.target.create({
-      data: {
-        planId,
-        accountId,
-        goalCall: goals.call,
-        goalEvtAtt: goals.evtAtt,
-        goalAemail: goals.aemail,
-      },
-      select: { id: true },
+    const target = await db.$transaction(async (tx) => {
+      const created = await tx.target.create({
+        data: {
+          planId,
+          accountId,
+          goalCall: goals.call,
+          goalEvtAtt: goals.evtAtt,
+          goalAemail: goals.aemail,
+          createdById: plan.ownerId,
+          updatedById: plan.ownerId,
+        },
+        select: { id: true },
+      });
+      await touchPlan(tx, planId, plan.ownerId);
+      return created;
     });
     // L'éditeur et l'accueil, déjà visités, seront relus au prochain affichage.
     revalidatePath(`/field/plans/${planId}`);
@@ -61,7 +68,10 @@ export async function undoAddTarget(targetId: string): Promise<{ ok: boolean }> 
   try {
     const { planId, user } = await requireEditableTarget(targetId);
     if (user.role !== "FIELD_USER") return { ok: false };
-    await db.target.delete({ where: { id: targetId } });
+    await db.$transaction([
+      db.target.delete({ where: { id: targetId } }),
+      db.plan.update({ where: { id: planId }, data: { updatedById: user.id } }),
+    ]);
     revalidatePath(`/field/plans/${planId}`);
     return { ok: true };
   } catch {

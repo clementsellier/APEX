@@ -24,6 +24,9 @@ const db = new PrismaClient({
 const BATCH = 1000;
 const TEAM = "CARDIO SPE";
 const ADMIN_EMAIL = "admin@labodemo1.demo";
+const SUPER_EMAIL = "super@labodemo1.demo";
+/** Client (laboratoire) auquel le jeu de démo est rattaché. */
+const CLIENT = "CL01";
 // Couleurs nommées du fichier → codes hexadécimaux.
 const COLORS: Record<string, string> = {
   GREEN: "#2E7D32",
@@ -107,6 +110,12 @@ async function main() {
       `${plans.length} plans, ${targets.length} cibles, ${secto.length} UGA.`,
   );
 
+  await db.client.upsert({
+    where: { id: CLIENT },
+    create: { id: CLIENT, name: "Labo démo 1", country: "France" },
+    update: {},
+  });
+
   // ─── Référentiel UGA : sectorisation du fichier + contours IQVIA s'ils sont présents ───
   const geo = "prisma/data/uga.geojson";
   const shapes = existsSync(geo) ? parseUgaGeoJson(readFileSync(geo, "utf8")) : undefined;
@@ -115,7 +124,7 @@ async function main() {
     department: s.Brick.slice(0, 2),
     sector: s.Secteur || null,
   }));
-  await applyUgaImport(db, { rows: ugaRows, shapes });
+  await applyUgaImport(db, CLIENT, { rows: ugaRows, shapes });
   const regionBySector = new Map(secto.map((s) => [s.Secteur, s.Region]));
   console.log(`  UGA : ${ugaRows.length}${shapes ? " (avec contours)" : " (sans contour)"}`);
 
@@ -124,6 +133,7 @@ async function main() {
   const end = plans[0]?.["end date"] || "2026-12-31";
   const cycle = await db.cycle.create({
     data: {
+      clientId: CLIENT,
       code: `${start.slice(2, 4)}C1`,
       label: `${start.slice(0, 4)} – Cycle annuel`,
       startDate: new Date(`${start}T00:00:00Z`),
@@ -145,6 +155,7 @@ async function main() {
   // Référentiel des équipes : celles du fichier, avant les utilisateurs qui y sont rattachés.
   await db.team.createMany({
     data: [...new Set([TEAM, ...users.map((u) => u.team).filter(Boolean)])].map((name) => ({
+      clientId: CLIENT,
       name,
     })),
     skipDuplicates: true,
@@ -154,6 +165,7 @@ async function main() {
     const role: Role = manager ? "FIELD_MANAGER" : "FIELD_USER";
     const created = await db.user.create({
       data: {
+        clientId: CLIENT,
         crmId: u.USRer_crmid || null,
         email: email(u.email),
         passwordHash: await hash(u.password || demoPassword),
@@ -181,11 +193,21 @@ async function main() {
       passwordHash: await hash(demoPassword),
       firstName: "Admin",
       lastName: "DEMO",
-      role: "ADMIN",
+      role: "CLIENT_ADMIN",
       team: TEAM,
+      clientId: CLIENT,
     },
   });
-  console.log(`  Utilisateurs : ${users.length} + 1 administrateur`);
+  await db.user.create({
+    data: {
+      email: SUPER_EMAIL,
+      passwordHash: await hash(demoPassword),
+      firstName: "Super",
+      lastName: "ADMIN",
+      role: "SUPER_ADMIN",
+    },
+  });
+  console.log(`  Utilisateurs : ${users.length} + 1 admin client + 1 super admin`);
 
   // ─── PDS, adresses et qualifications ───
   const knownBricks = new Set(ugaRows.map((r) => r.code));
@@ -195,6 +217,7 @@ async function main() {
     async (chunk) => {
       const created = await db.account.createManyAndReturn({
         data: chunk.map((h) => ({
+          clientId: CLIENT,
           crmId: h["CRM CODE"],
           type: "HCP" as const,
           title: title(h.SALUTATION),
@@ -250,12 +273,15 @@ async function main() {
     }
     const plan = await db.plan.create({
       data: {
+        clientId: CLIENT,
         name: p.plan_name,
         crmId: p.plan_id_crm || null,
         territory: p.territory,
         status: /^(build|cr)/i.test(p.status) ? "IN_CREATION" : "IN_CREATION",
         ownerId,
         cycleId: cycle.id,
+        createdById: ownerId,
+        updatedById: ownerId,
         events: {
           create: { actorId: ownerId, action: "CREATED", comment: "Plan préconçu importé" },
         },
@@ -298,7 +324,7 @@ async function main() {
     qualifs: await db.accountQualif.count(),
     plans: await db.plan.count(),
     targets: await db.target.count(),
-    bricks: await db.brick.count({ where: { territory: { not: null } } }),
+    bricks: await db.brick.count({ where: { clientId: CLIENT, territory: { not: null } } }),
   });
 }
 

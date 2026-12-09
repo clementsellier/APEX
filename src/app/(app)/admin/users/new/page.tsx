@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { requireRole } from "@/lib/dal";
+import { requireClientAdmin } from "@/lib/dal";
 import { getManagerOptions, getTeamOptions } from "@/lib/admin-users";
 import { createUser } from "../actions";
 import { UserForm } from "../user-form";
@@ -15,10 +15,10 @@ export default function NewUserPage() {
 }
 
 async function NewUserContent() {
-  const admin = await requireRole("ADMIN");
+  const admin = await requireClientAdmin();
   const [managers, teams, t] = await Promise.all([
-    getManagerOptions(),
-    getTeamOptions(),
+    getManagerOptions(admin.clientId),
+    getTeamOptions(admin.clientId),
     getTranslations("Admin.users"),
   ]);
 
@@ -35,7 +35,7 @@ async function NewUserContent() {
         action={createUser}
         managers={managers}
         teams={teams}
-        defaults={admin.clientId ? { clientId: admin.clientId } : undefined}
+        defaults={{ clientId: admin.clientId }}
       />
     </div>
   );

@@ -1,6 +1,7 @@
 import { PlanEditor } from "@/app/(app)/field/plans/[planId]/plan-editor";
 import { PlanHistory } from "@/components/plan-status";
-import { getPlanForOverview, toEditorTargets } from "@/lib/plans";
+import { PlanDiscussion } from "@/components/plan-discussion/plan-discussion";
+import { getPlanForOverview, getPlanDisplay, toEditorTargets } from "@/lib/plans";
 import { getPlanHistory } from "@/lib/plan-workflow";
 import { PlanTabs } from "./plan-tabs";
 
@@ -15,8 +16,11 @@ export async function PlanReadView({
   backHref: string;
 }) {
   const plan = await getPlanForOverview(planId);
-  const history = await getPlanHistory(plan.id);
-  const targets = toEditorTargets(plan);
+  const [history, { display, kpisByBrick }] = await Promise.all([
+    getPlanHistory(plan.id),
+    getPlanDisplay(plan),
+  ]);
+  const targets = toEditorTargets(plan, kpisByBrick);
 
   return (
     <div className="flex flex-col gap-10">
@@ -29,11 +33,13 @@ export async function PlanReadView({
         editable={false}
         mode="manager"
         initialTargets={targets}
+        display={display}
         backHref={backHref}
         // Pas de bandeau « lecture seule » : ces espaces sont en consultation par nature.
         readOnlyNotice={false}
         panel={<PlanTabs base={base} active="plan" withPlanTab />}
       />
+      <PlanDiscussion history={history} viewerId="" audience="readOnly" />
       <PlanHistory history={history} />
     </div>
   );

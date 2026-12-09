@@ -6,7 +6,8 @@ export const ROLE_HOME: Record<Role, string> = {
   FIELD_MANAGER: "/manager",
   TEAM_MANAGER: "/team",
   HQ_USER: "/hq",
-  ADMIN: "/admin",
+  CLIENT_ADMIN: "/admin",
+  SUPER_ADMIN: "/super",
 };
 
 const PREFIX_ROLES: { prefix: string; roles: Role[] }[] = [
@@ -14,7 +15,8 @@ const PREFIX_ROLES: { prefix: string; roles: Role[] }[] = [
   { prefix: "/manager", roles: ["FIELD_MANAGER"] },
   { prefix: "/team", roles: ["TEAM_MANAGER"] },
   { prefix: "/hq", roles: ["HQ_USER"] },
-  { prefix: "/admin", roles: ["ADMIN"] },
+  { prefix: "/admin", roles: ["CLIENT_ADMIN"] },
+  { prefix: "/super", roles: ["SUPER_ADMIN"] },
 ];
 
 /** Rôles autorisés pour un chemin, ou `null` si le chemin n'est pas réservé à un rôle. */
@@ -35,7 +37,11 @@ export const MANAGER_ROLE: Record<Role, Role | null> = {
   FIELD_MANAGER: "TEAM_MANAGER",
   TEAM_MANAGER: null,
   HQ_USER: null,
-  ADMIN: null,
+  CLIENT_ADMIN: null,
+  SUPER_ADMIN: null,
 };
 
 export const ROLES = Object.keys(ROLE_HOME) as Role[];
+
+/** Rôles d'un utilisateur de client (le super admin n'appartient à aucun client). */
+export const CLIENT_ROLES = ROLES.filter((r) => r !== "SUPER_ADMIN");

@@ -1,6 +1,6 @@
 import ExcelJS from "exceljs";
 import type { NextRequest } from "next/server";
-import { requireRole } from "@/lib/dal";
+import { requireClientAdmin } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { cycleScope } from "@/lib/client-scope";
 import { styleSheet, xlsxResponse } from "@/lib/imports/xlsx";
@@ -10,7 +10,7 @@ import type { Prisma } from "@/generated/prisma/client";
 // Export des plans pour le CRM : une ligne par cible, avec les identifiants CRM.
 // Paramètres : ?cycle=26C2 (facultatif), ?status=all pour inclure les plans non validés.
 export async function GET(req: NextRequest) {
-  const admin = await requireRole("ADMIN");
+  const admin = await requireClientAdmin();
   const cycle = req.nextUrl.searchParams.get("cycle")?.toUpperCase() || null;
   const all = req.nextUrl.searchParams.get("status") === "all";
 

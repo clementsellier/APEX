@@ -5,7 +5,13 @@ import { createContext, useContext, useMemo, useRef, useState, type ReactNode } 
 import { AnimatePresence, motion } from "framer-motion";
 import { useTranslations } from "next-intl";
 import { AnimatedNumber } from "@/components/animated-number";
-import { QualifCell, qualifColumns, type Qualif } from "@/components/qualif";
+import {
+  displayQualifColumns,
+  KpiCell,
+  QualifCell,
+  type Qualif,
+  type TeamDisplay,
+} from "@/components/qualif";
 import type { PlanStatus } from "@/generated/prisma/enums";
 import { removeTarget, saveTargetGoals, submitPlan } from "./actions";
 
@@ -20,6 +26,8 @@ export type EditorTarget = {
   goalEvtAtt: number;
   goalAemail: number;
   qualifs: Qualif[];
+  /** KPI de la zone du PDS affichés à l'équipe (clé → valeur). */
+  kpis: Record<string, number>;
 };
 
 type GoalKey = "goalCall" | "goalEvtAtt" | "goalAemail";
@@ -58,6 +66,7 @@ export function PlanEditor({
   notice,
   panel,
   readOnlyNotice = true,
+  display,
 }: {
   planId: string;
   planName: string;
@@ -75,6 +84,8 @@ export function PlanEditor({
   panel?: ReactNode;
   /** Bandeau « lecture seule » par défaut ; inutile dans les espaces de consultation. */
   readOnlyNotice?: boolean;
+  /** Colonnes configurées pour l'équipe du délégué (qualifications, KPI). */
+  display?: TeamDisplay;
 }) {
   const t = useTranslations();
   const [targets, setTargets] = useState(initialTargets);
@@ -86,8 +97,10 @@ export function PlanEditor({
   const pending = useRef(0);
 
   const totals = useMemo(() => sumGoals(targets), [targets]);
-  // Une colonne par qualification présente dans le plan (Potentiel, HTA…).
-  const qualifLabels = useMemo(() => qualifColumns(targets), [targets]);
+  // Une colonne par qualification présente dans le plan (Potentiel, HTA…), selon la config de
+  // l'équipe, puis une par KPI de zone choisi pour l'équipe.
+  const qualifCols = useMemo(() => displayQualifColumns(targets, display), [targets, display]);
+  const kpiCols = display?.kpis ?? [];
   const groups = useMemo(() => {
     const byBrick = new Map<string, EditorTarget[]>();
     for (const target of targets) {
@@ -248,16 +261,24 @@ export function PlanEditor({
             <div className="overflow-x-auto">
               <table
                 className="w-full text-left text-sm"
-                style={{ minWidth: 640 + qualifLabels.length * 110 }}
+                style={{ minWidth: 640 + (qualifCols.length + kpiCols.length) * 110 }}
               >
                 <thead className="text-foreground/60">
                   <tr>
                     <th className="px-4 py-2 font-medium">{t("PlanEditor.col.name")}</th>
                     <th className="px-4 py-2 font-medium">{t("PlanEditor.col.specialty")}</th>
                     <th className="px-4 py-2 font-medium">{t("PlanEditor.col.place")}</th>
-                    {qualifLabels.map((label) => (
-                      <th key={label} className="px-3 py-2 font-medium whitespace-nowrap">
-                        {label}
+                    {qualifCols.map((q) => (
+                      <th key={q.label} className="px-3 py-2 font-medium whitespace-nowrap">
+                        {q.title}
+                      </th>
+                    ))}
+                    {kpiCols.map((k) => (
+                      <th
+                        key={k.key}
+                        className="px-3 py-2 text-right font-medium whitespace-nowrap"
+                      >
+                        {k.title}
                       </th>
                     ))}
                     {GOALS.map((key) => (
@@ -283,9 +304,14 @@ export function PlanEditor({
                         <td className="px-4 py-2 font-medium">{target.name}</td>
                         <td className="px-4 py-2 text-foreground/70">{target.specialty ?? "—"}</td>
                         <td className="px-4 py-2 text-foreground/70">{target.workplace ?? "—"}</td>
-                        {qualifLabels.map((label) => (
-                          <td key={label} className="px-3 py-2">
-                            <QualifCell qualifs={target.qualifs} label={label} />
+                        {qualifCols.map((q) => (
+                          <td key={q.label} className="px-3 py-2">
+                            <QualifCell qualifs={target.qualifs} label={q.label} />
+                          </td>
+                        ))}
+                        {kpiCols.map((k) => (
+                          <td key={k.key} className="px-3 py-2 text-right">
+                            <KpiCell value={target.kpis[k.key]} unit={k.unit} />
                           </td>
                         ))}
                         {GOALS.map((key) => (

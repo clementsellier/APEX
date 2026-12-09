@@ -1,9 +1,12 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { importUga, type ImportResult } from "./actions";
+import { ImportProgressBar } from "@/components/import-progress-bar";
+import { postWithProgress, type ImportProgress } from "@/lib/import-progress";
+import type { ImportResult } from "@/lib/uga/run-import";
+import { ZoneList } from "./zone-list";
 
 type Property = { name: string; distinct: number; examples: string[] };
 type Detected = { features: number; properties: Property[] };
@@ -56,8 +59,14 @@ function guess({ features, properties }: Detected): Mapping {
 /**
  * Import du découpage territorial en deux temps : analyse (aperçu des changements), puis import.
  * Les fichiers restent dans le navigateur entre les deux étapes et sont renvoyés à l'import.
+ * `endpoint` : par défaut, la carte du client de l'admin connecté ; le super admin passe la route
+ * du client choisi. Une barre suit l'envoi des fichiers puis le traitement sur le serveur.
  */
-export function UgaImport() {
+export function UgaImport({
+  endpoint = "/api/admin/map/import",
+}: {
+  endpoint?: string;
+} = {}) {
   const t = useTranslations("Admin.map.import");
   const router = useRouter();
   const geo = useRef<HTMLInputElement>(null);
@@ -67,7 +76,9 @@ export function UgaImport() {
   const [mapping, setMapping] = useState<Mapping>({ code: "", sector: "", department: "" });
   const [mode, setMode] = useState<"merge" | "replace">("merge");
   const [result, setResult] = useState<ImportResult | null>(null);
-  const [busy, startBusy] = useTransition();
+  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<ImportProgress | null>(null);
+  const [applying, setApplying] = useState(false);
 
   async function onGeo() {
     setResult(null);
@@ -96,14 +107,23 @@ export function UgaImport() {
     }
     if (l) data.set("list", l);
     if (apply) data.set("apply", "1");
-    startBusy(async () => {
-      const r = await importUga(data).catch(() => ({ ok: false, error: "failed" }) as const);
-      setResult(r);
-      if (r.ok && r.applied !== undefined) router.refresh();
-    });
+    setBusy(true);
+    setApplying(apply);
+    setProgress({ step: "upload", done: 0 });
+    postWithProgress<ImportResult>(endpoint, data, setProgress)
+      .catch(() => ({ ok: false, error: "failed" }) as const)
+      .then((r) => {
+        setResult(r);
+        if (r.ok && r.applied !== undefined) router.refresh();
+      })
+      .finally(() => {
+        setBusy(false);
+        setProgress(null);
+      });
   }
 
   const plan = result?.ok ? result.plan : null;
+  const withPlans = new Set(plan?.movedWithPlans);
   const applied = result?.ok && result.applied !== undefined;
   const update = (key: keyof Mapping) => (e: React.ChangeEvent<HTMLSelectElement>) => {
     setResult(null);
@@ -236,41 +256,80 @@ export function UgaImport() {
             <li>{t("total", { count: plan.total })}</li>
             {plan.shapes > 0 && <li>{t("shapes", { count: plan.shapes })}</li>}
             {result.skipped > 0 && <li>{t("skipped", { count: result.skipped })}</li>}
-            <li>{t("created", { count: plan.created.length })}</li>
-            <li>{t("moved", { count: plan.moved.length })}</li>
-            {mode === "replace" && <li>{t("removed", { count: plan.removed.length })}</li>}
+            <ZoneList
+              summary={t("created", { count: plan.created.length })}
+              columns={[t("zoneList.zone")]}
+              rows={plan.created.map((c) => [c])}
+              filename="zones-nouvelles.csv"
+            />
+            <ZoneList
+              summary={t("moved", { count: plan.moved.length })}
+              columns={[
+                t("zoneList.zone"),
+                t("zoneList.from"),
+                t("zoneList.to"),
+                t("zoneList.plans"),
+              ]}
+              // Les zones ciblées par des plans d'abord : ce sont celles à vérifier.
+              rows={plan.moved
+                .map((m) => [m.code, m.from, m.to, withPlans.has(m.code) ? "⚠" : ""])
+                .sort((a, b) => (b[3] ? 1 : 0) - (a[3] ? 1 : 0))}
+              filename="zones-changement-secteur.csv"
+            />
+            {mode === "replace" && (
+              <ZoneList
+                summary={t("removed", { count: plan.removed.length })}
+                columns={[t("zoneList.zone")]}
+                rows={plan.removed.map((c) => [c])}
+                filename="zones-supprimees.csv"
+              />
+            )}
             {plan.withoutShape.length > 0 && (
-              <li>
-                {t("withoutShape", {
-                  count: plan.withoutShape.length,
-                  codes: plan.withoutShape.slice(0, 8).join(", "),
-                })}
-              </li>
+              <ZoneList
+                summary={t("withoutShape", { count: plan.withoutShape.length })}
+                columns={[t("zoneList.zone")]}
+                rows={plan.withoutShape.map((c) => [c])}
+                filename="zones-sans-contour.csv"
+              />
             )}
             {plan.sectors.length > 0 && (
-              <li>
-                {t("sectors")} {plan.sectors.map((s) => `${s.code} (${s.count})`).join(" · ")}
+              <ZoneList
+                summary={t("sectors", { count: plan.sectors.length })}
+                columns={[t("zoneList.sector"), t("zoneList.zones")]}
+                rows={plan.sectors.map((s) => [s.code, s.count])}
+                filename="secteurs.csv"
+              />
+            )}
+            {plan.movedWithPlans.length > 0 && (
+              <li className="mt-1 text-amber-800 dark:text-amber-300">
+                ⚠ {t("movedWithPlans", { count: plan.movedWithPlans.length })}
               </li>
             )}
+            {plan.kept.length > 0 && (
+              <ZoneList
+                warn
+                summary={
+                  <>
+                    ⚠{" "}
+                    {t("kept", {
+                      count: plan.kept.length,
+                      accounts: plan.kept.reduce((s, k) => s + k.accounts, 0),
+                    })}
+                  </>
+                }
+                columns={[t("zoneList.zone"), t("zoneList.accounts")]}
+                rows={[...plan.kept]
+                  .sort((a, b) => b.accounts - a.accounts)
+                  .map((k) => [k.code, k.accounts])}
+                filename="zones-gardees-sans-contour.csv"
+              />
+            )}
           </ul>
-          {plan.movedWithPlans.length > 0 && (
-            <p className="mt-2 text-amber-800 dark:text-amber-300">
-              ⚠ {t("movedWithPlans", { codes: plan.movedWithPlans.join(", ") })}
-            </p>
-          )}
-          {plan.kept.length > 0 && (
-            <p className="mt-2 text-amber-800 dark:text-amber-300">
-              ⚠{" "}
-              {t("kept", {
-                count: plan.kept.length,
-                codes: plan.kept
-                  .slice(0, 8)
-                  .map((k) => k.code)
-                  .join(", "),
-              })}
-            </p>
-          )}
         </div>
+      )}
+
+      {busy && progress && (
+        <ImportProgressBar progress={progress} mode={applying ? "apply" : "analyze"} />
       )}
 
       <div className="flex gap-3">
@@ -280,7 +339,7 @@ export function UgaImport() {
           disabled={busy || geoError || (!!detected && !mapping.code)}
           className="rounded-full border border-black/15 px-4 py-2 text-sm transition hover:bg-foreground/5 disabled:opacity-50 dark:border-white/20"
         >
-          {busy && !plan ? t("analyzing") : t("analyze")}
+          {busy && !applying ? t("analyzing") : t("analyze")}
         </button>
         {plan && !applied && (
           <button

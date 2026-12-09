@@ -17,7 +17,7 @@ export async function PlanMapView({
   backHref: string;
   withPlanTab?: boolean;
 }) {
-  const [{ stats, zones, withoutShape, targets }, t] = await Promise.all([
+  const [{ stats, clientId, zones, withoutShape, targets }, t] = await Promise.all([
     getPlanMap(planId),
     getTranslations(),
   ]);
@@ -45,6 +45,7 @@ export async function PlanMapView({
         </p>
       ) : (
         <PlanMap
+          clientId={clientId}
           zones={zones}
           bricks={stats.bricks}
           targets={targets}

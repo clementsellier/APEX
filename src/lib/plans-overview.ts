@@ -1,5 +1,6 @@
 import "server-only";
-import { db } from "@/lib/db";
+import { getClientDb } from "@/lib/client-db";
+import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/dal";
 import { planScopeFor } from "@/lib/plan-access";
 import type { Prisma } from "@/generated/prisma/client";
@@ -37,7 +38,9 @@ export type OverviewPlan = {
  */
 export async function getPlansOverview(filters: OverviewFilters) {
   const user = await requireRole("TEAM_MANAGER", "HQ_USER");
-  const scope = planScopeFor(user)!;
+  const scope = planScopeFor(user);
+  if (!scope) notFound();
+  const rdb = await getClientDb();
 
   const status: StatusFilter = (STATUS_FILTERS as readonly string[]).includes(filters.status ?? "")
     ? (filters.status as StatusFilter)
@@ -69,7 +72,7 @@ export async function getPlansOverview(filters: OverviewFilters) {
         : { status };
 
   const [plans, byStatus, cycles, managers] = await Promise.all([
-    db.plan.findMany({
+    rdb.plan.findMany({
       where: { AND: [base, statusWhere] },
       select: {
         id: true,
@@ -88,13 +91,13 @@ export async function getPlansOverview(filters: OverviewFilters) {
       },
       orderBy: [{ cycle: { startDate: "desc" } }, { name: "asc" }],
     }),
-    db.plan.groupBy({ by: ["status"], where: base, _count: { _all: true } }),
-    db.cycle.findMany({
+    rdb.plan.groupBy({ by: ["status"], where: base, _count: { _all: true } }),
+    rdb.cycle.findMany({
       where: { plans: { some: scope } },
       select: { code: true },
       orderBy: { startDate: "desc" },
     }),
-    db.user.findMany({
+    rdb.user.findMany({
       where: { role: "FIELD_MANAGER", reports: { some: { plans: { some: scope } } } },
       select: { id: true, firstName: true, lastName: true },
       orderBy: { lastName: "asc" },
@@ -103,7 +106,7 @@ export async function getPlansOverview(filters: OverviewFilters) {
 
   // Totaux d'objectifs par plan, en une seule requête.
   const sums = plans.length
-    ? await db.target.groupBy({
+    ? await rdb.target.groupBy({
         by: ["planId"],
         where: { planId: { in: plans.map((p) => p.id) } },
         _sum: { goalCall: true, goalEvtAtt: true, goalAemail: true },

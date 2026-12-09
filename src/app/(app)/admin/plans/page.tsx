@@ -1,10 +1,11 @@
 import { Suspense } from "react";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { requireRole } from "@/lib/dal";
+import { requireClientAdmin } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { cycleScope } from "@/lib/client-scope";
 import { STATUS_STYLE } from "@/components/plans-overview/overview";
 import { PlanFilters } from "./plan-filters";
+import { PlanForm } from "./plan-form";
 import { TheoreticalGoal } from "./theoretical-goal";
 
 // Plans de cycle : pour une équipe et un cycle, les plans de chaque délégué avec leurs objectifs
@@ -39,16 +40,32 @@ async function AdminPlansContent({
 }: {
   searchParams: PageProps<"/admin/plans">["searchParams"];
 }) {
-  const admin = await requireRole("ADMIN");
+  const admin = await requireClientAdmin();
   const params = await searchParams;
   const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : "");
 
-  const [teams, cycles, t, tStatus, format] = await Promise.all([
-    db.team.findMany({ select: { name: true, bu: true }, orderBy: { name: "asc" } }),
+  const [teams, cycles, fieldUsers, territories, t, tStatus, format] = await Promise.all([
+    db.team.findMany({
+      where: { clientId: admin.clientId },
+      select: { name: true, bu: true },
+      orderBy: { name: "asc" },
+    }),
     db.cycle.findMany({
       where: cycleScope(admin),
       select: { id: true, code: true, label: true, startDate: true, endDate: true },
       orderBy: { startDate: "desc" },
+    }),
+    // Pour la création d'un plan : délégués actifs et secteurs du découpage du client.
+    db.user.findMany({
+      where: { clientId: admin.clientId, role: "FIELD_USER", status: "ACTIVE" },
+      select: { id: true, firstName: true, lastName: true, team: true, primaryTerritory: true },
+      orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
+    }),
+    db.brick.findMany({
+      where: { clientId: admin.clientId, territory: { not: null } },
+      select: { territory: true },
+      distinct: ["territory"],
+      orderBy: { territory: "asc" },
     }),
     getTranslations("Admin.plans"),
     getTranslations("Plan.status"),
@@ -65,7 +82,7 @@ async function AdminPlansContent({
   const plans =
     cycle && team
       ? await db.plan.findMany({
-          where: { cycleId: cycle.id, owner: { team } },
+          where: { cycleId: cycle.id, owner: { team, clientId: admin.clientId } },
           select: {
             id: true,
             name: true,
@@ -123,6 +140,23 @@ async function AdminPlansContent({
         teams={teams}
         cycles={cycles.map(({ id, code, label }) => ({ id, code, label }))}
       />
+
+      {cycles.length > 0 && (
+        <PlanForm
+          key={cycle?.id}
+          cycles={cycles.map(({ id, code }) => ({ id, code }))}
+          defaultCycleId={cycle?.id ?? cycles[0].id}
+          territories={territories.map((b) => b.territory!)}
+          owners={fieldUsers
+            .filter((u) => !team || u.team === team)
+            .map((u) => ({
+              id: u.id,
+              name: `${u.firstName} ${u.lastName}`,
+              team: u.team,
+              territory: u.primaryTerritory,
+            }))}
+        />
+      )}
 
       {!team || !cycle ? (
         <p className="rounded-xl bg-foreground/5 px-4 py-6 text-center text-sm text-foreground/60">
