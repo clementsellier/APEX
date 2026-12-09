@@ -179,7 +179,8 @@
       "SUBMITTED": "Envoyé en validation",
       "VALIDATED": "Validé",
       "RETURNED": "Renvoyé au délégué",
-      "UPDATED_BY_MANAGER": "Modifié par le manager"
+      "UPDATED_BY_MANAGER": "Modifié par le manager",
+      "COMMENTED": "Message"
     },
     "notice": {
       "submitted": {
@@ -1237,5 +1238,25 @@
         "kpi": "Valeur du KPI principal « {kpi} » de l'UGA"
       }
     }
+  },
+  "Discussion": {
+    "title": "Discussion",
+    "intro": {
+      "field": "Échangez avec votre manager sur ce plan, à tout moment.",
+      "manager": "Échangez avec le délégué sur ce plan, à tout moment.",
+      "readOnly": "Échanges entre le délégué et son manager."
+    },
+    "empty": "Aucun message pour l'instant.",
+    "you": "Vous",
+    "label": "Votre message",
+    "placeholder": {
+      "field": "Écrire à votre manager…",
+      "manager": "Répondre au délégué…",
+      "readOnly": ""
+    },
+    "hint": "Ctrl + Entrée pour envoyer",
+    "send": "Envoyer",
+    "sending": "Envoi…",
+    "failed": "Le message n'a pas pu être envoyé. Réessayez."
   }
 }

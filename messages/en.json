@@ -179,7 +179,8 @@
       "SUBMITTED": "Sent for approval",
       "VALIDATED": "Approved",
       "RETURNED": "Sent back to rep",
-      "UPDATED_BY_MANAGER": "Edited by manager"
+      "UPDATED_BY_MANAGER": "Edited by manager",
+      "COMMENTED": "Message"
     },
     "notice": {
       "submitted": {
@@ -1237,5 +1238,25 @@
         "kpi": "Brick's value of the main KPI “{kpi}”"
       }
     }
+  },
+  "Discussion": {
+    "title": "Discussion",
+    "intro": {
+      "field": "Talk with your manager about this plan, at any time.",
+      "manager": "Talk with the rep about this plan, at any time.",
+      "readOnly": "Messages between the rep and their manager."
+    },
+    "empty": "No messages yet.",
+    "you": "You",
+    "label": "Your message",
+    "placeholder": {
+      "field": "Write to your manager…",
+      "manager": "Reply to the rep…",
+      "readOnly": ""
+    },
+    "hint": "Ctrl + Enter to send",
+    "send": "Send",
+    "sending": "Sending…",
+    "failed": "The message couldn't be sent. Try again."
   }
 }

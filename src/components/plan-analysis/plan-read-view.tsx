@@ -1,5 +1,6 @@
 import { PlanEditor } from "@/app/(app)/field/plans/[planId]/plan-editor";
 import { PlanHistory } from "@/components/plan-status";
+import { PlanDiscussion } from "@/components/plan-discussion/plan-discussion";
 import { getPlanForOverview, getPlanDisplay, toEditorTargets } from "@/lib/plans";
 import { getPlanHistory } from "@/lib/plan-workflow";
 import { PlanTabs } from "./plan-tabs";
@@ -38,6 +39,7 @@ export async function PlanReadView({
         readOnlyNotice={false}
         panel={<PlanTabs base={base} active="plan" withPlanTab />}
       />
+      <PlanDiscussion history={history} viewerId="" audience="readOnly" />
       <PlanHistory history={history} />
     </div>
   );

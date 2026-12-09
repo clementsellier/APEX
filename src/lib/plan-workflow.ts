@@ -47,6 +47,7 @@ export async function transitionPlan({
 export type HistoryEvent = {
   id: string;
   action: PlanAction;
+  actorId: string;
   actor: string;
   comment: string | null;
   changes: TargetChange[];
@@ -65,12 +66,14 @@ export async function getPlanHistory(planId: string): Promise<HistoryEvent[]> {
       comment: true,
       changes: true,
       createdAt: true,
+      actorId: true,
       actor: { select: { firstName: true, lastName: true } },
     },
   });
   return events.map((e) => ({
     id: e.id,
     action: e.action,
+    actorId: e.actorId,
     actor: `${e.actor.firstName} ${e.actor.lastName}`,
     comment: e.comment,
     changes: Object.values((e.changes as PlanChanges | null) ?? {}).sort((a, b) =>

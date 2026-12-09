@@ -238,6 +238,7 @@ enum PlanAction {
   VALIDATED
   RETURNED
   UPDATED_BY_MANAGER
+  COMMENTED // message échangé entre le délégué et son manager, sans changement de statut
 }
 
 model PlanEvent {
