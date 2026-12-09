@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { ImpersonationBanner } from "@/components/impersonation-banner";
 import { LocaleSwitcher } from "@/components/locale-switcher";
@@ -35,10 +36,24 @@ async function UserMenu() {
 
   return (
     <>
-      <div className="hidden text-right text-sm leading-tight sm:block">
-        <div className="font-medium">{user.name}</div>
-        <div className="text-foreground/60">{t(`Roles.${user.role}`)}</div>
-      </div>
+      <Link
+        href="/account"
+        title={t("Nav.account")}
+        className="flex items-center gap-2 rounded-full py-1 pr-1 pl-3 text-sm leading-tight transition hover:bg-foreground/5"
+      >
+        <span className="hidden text-right sm:block">
+          <span className="block font-medium">{user.name}</span>
+          <span className="block text-foreground/60">{t(`Roles.${user.role}`)}</span>
+        </span>
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-sky-500 to-indigo-500 text-xs font-semibold text-white">
+          {user.name
+            .split(" ")
+            .map((part) => part[0])
+            .slice(0, 2)
+            .join("")
+            .toUpperCase()}
+        </span>
+      </Link>
       <ThemeSwitcher initial={theme} />
       <LocaleSwitcher />
       <form action={logout}>

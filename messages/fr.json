@@ -18,7 +18,8 @@
     "demoHint": "Mot de passe commun : voir prisma/seed.ts. Visible en développement uniquement."
   },
   "Nav": {
-    "signOut": "Se déconnecter"
+    "signOut": "Se déconnecter",
+    "account": "Mon compte"
   },
   "Roles": {
     "FIELD_USER": "Délégué terrain",
@@ -1258,5 +1259,50 @@
     "send": "Envoyer",
     "sending": "Envoi…",
     "failed": "Le message n'a pas pu être envoyé. Réessayez."
+  },
+  "Account": {
+    "back": "Retour à l'accueil",
+    "impersonating": "Vous êtes connecté « en tant que » cet utilisateur : ses informations ne peuvent pas être modifiées ici.",
+    "infoTitle": "Informations du compte",
+    "infoIntro": "Rôle, client, équipe et manager sont gérés par votre administrateur.",
+    "info": {
+      "role": "Rôle",
+      "client": "Client",
+      "team": "Équipe",
+      "manager": "Manager",
+      "region": "Région",
+      "territory": "Territoire",
+      "locale": "Langue",
+      "lastLogin": "Dernière connexion",
+      "since": "Compte créé le"
+    },
+    "locales": {
+      "fr": "Français",
+      "en": "Anglais"
+    },
+    "profileTitle": "Nom et e-mail",
+    "firstName": "Prénom",
+    "lastName": "Nom",
+    "email": "E-mail",
+    "emailHint": "C'est l'identifiant de connexion.",
+    "emailPasswordHint": "Pour changer d'e-mail, confirmez avec votre mot de passe actuel.",
+    "save": "Enregistrer",
+    "saved": "Enregistré ✓",
+    "passwordTitle": "Mot de passe",
+    "currentPassword": "Mot de passe actuel",
+    "newPassword": "Nouveau mot de passe",
+    "confirmPassword": "Confirmer le nouveau",
+    "passwordHint": "Au moins {min} caractères. Vous restez connecté après le changement.",
+    "changePassword": "Changer le mot de passe",
+    "passwordChanged": "Mot de passe changé ✓",
+    "errors": {
+      "invalid": "Vérifiez les champs.",
+      "impersonating": "Impossible pendant une connexion « en tant que ».",
+      "wrongPassword": "Mot de passe actuel incorrect.",
+      "emailTaken": "Cet e-mail est déjà utilisé par un autre compte.",
+      "tooShort": "Le nouveau mot de passe doit faire au moins {min} caractères.",
+      "mismatch": "Les deux nouveaux mots de passe ne correspondent pas.",
+      "same": "Le nouveau mot de passe doit être différent de l'actuel."
+    }
   }
 }

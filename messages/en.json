@@ -18,7 +18,8 @@
     "demoHint": "Shared password: see prisma/seed.ts. Shown in development only."
   },
   "Nav": {
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "account": "My account"
   },
   "Roles": {
     "FIELD_USER": "Field rep",
@@ -1258,5 +1259,50 @@
     "send": "Send",
     "sending": "Sending…",
     "failed": "The message couldn't be sent. Try again."
+  },
+  "Account": {
+    "back": "Back to home",
+    "impersonating": "You are signed in as this user: their details can't be changed here.",
+    "infoTitle": "Account details",
+    "infoIntro": "Role, client, team and manager are managed by your administrator.",
+    "info": {
+      "role": "Role",
+      "client": "Client",
+      "team": "Team",
+      "manager": "Manager",
+      "region": "Region",
+      "territory": "Territory",
+      "locale": "Language",
+      "lastLogin": "Last sign-in",
+      "since": "Account created"
+    },
+    "locales": {
+      "fr": "French",
+      "en": "English"
+    },
+    "profileTitle": "Name and email",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "email": "Email",
+    "emailHint": "This is your sign-in identifier.",
+    "emailPasswordHint": "To change your email, confirm with your current password.",
+    "save": "Save",
+    "saved": "Saved ✓",
+    "passwordTitle": "Password",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm new password",
+    "passwordHint": "At least {min} characters. You stay signed in after the change.",
+    "changePassword": "Change password",
+    "passwordChanged": "Password changed ✓",
+    "errors": {
+      "invalid": "Check the fields.",
+      "impersonating": "Not possible while signed in as another user.",
+      "wrongPassword": "Current password is incorrect.",
+      "emailTaken": "This email is already used by another account.",
+      "tooShort": "The new password must be at least {min} characters.",
+      "mismatch": "The two new passwords don't match.",
+      "same": "The new password must differ from the current one."
+    }
   }
 }
